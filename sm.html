@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>치이카와 & 쿠리만쥬와 함께하는 에너지 이용 놀이판</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FFFDF5;
+      --board-blue: #4D82B8;
+      --header-yellow: #F4C430;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #FFF9E6;
+      background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 놀이판 테두리 및 질감 */
+    .board-frame {
+      background: linear-gradient(180deg, #5A8EC4 0%, #4373A6 100%);
+      box-shadow: 0 14px 30px rgba(67, 115, 166, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.4);
+      border: 6px solid #FFFFFF;
+    }
+
+    /* 말판 칸 스타일 */
+    .board-tile {
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .board-tile:hover {
+      z-index: 25;
+      transform: scale(1.04);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 말(Token) 바운스 애니메이션 */
+    @keyframes tokenHop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.12); }
+    }
+
+    .token-hop {
+      animation: tokenHop 0.35s ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-5px) rotate(1deg); }
+    }
+
+    .float-character {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* 3D 주사위 애니메이션 */
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-18deg) scale(1.15); }
+      40% { transform: rotate(18deg) scale(1.15); }
+      60% { transform: rotate(-14deg) scale(1.1); }
+      80% { transform: rotate(14deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dice-rolling {
+      animation: diceShake 0.55s ease-in-out infinite;
+    }
+
+    /* 모달 등장 애니메이션 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.8) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-pop {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 폭죽 파티클 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    .confetti {
+      position: fixed;
+      top: -10px;
+      width: 10px;
+      height: 14px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    /* 하늘에서 떨어지는 치이카와 친구들 배경 애니메이션 */
+    @keyframes fallingCharacter {
+      0% {
+        transform: translateY(-70px) translateX(0px) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 0.72;
+      }
+      50% {
+        transform: translateY(50vh) translateX(var(--sway, 25px)) rotate(180deg);
+      }
+      90% {
+        opacity: 0.72;
+      }
+      100% {
+        transform: translateY(108vh) translateX(calc(var(--sway, 25px) * -0.5)) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .falling-friend {
+      position: fixed;
+      top: -70px;
+      z-index: 0;
+      pointer-events: none;
+      animation: fallingCharacter linear forwards;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.1));
+    }
+
+    /* 캐릭터 카드 선택 효과 */
+    .char-card {
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .char-card:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    /* 가위바위보 버튼 */
+    .rps-btn {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rps-btn:hover:not(:disabled) {
+      transform: translateY(-5px) scale(1.06);
+    }
+    .rps-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D97706;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between py-2.5 px-2 sm:px-4 text-slate-800">
+
+  <!-- 하늘에서 떨어지는 치이카와 친구들 배경 레이어 -->
+  <div id="fallingSkyLayer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- 상단 타이틀 & 컨트롤 바 -->
+  <header class="relative z-10 w-full max-w-6xl flex flex-wrap items-center justify-between gap-2 mb-2.5 bg-white/95 backdrop-blur px-4 py-2 rounded-3xl shadow-md border-2 border-amber-200">
+    <div class="flex items-center gap-2.5">
+      <div id="headerIconBox" class="w-10 h-10 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center shadow-inner overflow-hidden p-0.5">
+      </div>
+      <div>
+        <div class="text-[11px] font-bold text-amber-700 leading-none">치이카와 & 쿠리만쥬와 함께하는</div>
+        <h1 class="font-jua text-xl sm:text-2xl text-slate-900 tracking-wide leading-tight">
+          에너지 이용 놀이판
+        </h1>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- 규칙 보기 버튼 -->
+      <button onclick="openHelpModal()" class="px-3 py-1.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs sm:text-sm border border-amber-300 transition shadow-sm">
+        📖 규칙/문제
+      </button>
+
+      <!-- 소리 켜기/끄기 -->
+      <button id="soundToggleBtn" onclick="toggleSound()" class="p-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition shadow-sm" title="효과음 켜기/끄기">
+        🔊
+      </button>
+
+      <!-- 말 다시 고르기 & 새 게임 -->
+      <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs sm:text-sm border border-rose-300 transition shadow-sm">
+        🎭 말 고르기 / 새 게임
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 게임 영역 -->
+  <main class="relative z-10 w-full max-w-6xl flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
+
+    <!-- 좌측/상단: 말판 영역 (8컬럼) -->
+    <section class="lg:col-span-8 w-full flex flex-col items-center">
+      <div class="board-frame w-full rounded-3xl overflow-hidden relative">
+        <!-- 놀이판 노란 상단 배너 -->
+        <div class="bg-[#F2C335] px-4 py-2 flex items-center justify-between border-b-4 border-[#3E6B9C]">
+          <div class="flex items-center gap-2">
+            <span class="bg-white/90 text-amber-900 font-jua text-xs sm:text-sm px-2.5 py-0.5 rounded-full shadow-sm">🌱 1~42칸</span>
+            <h2 class="font-jua text-lg sm:text-2xl text-slate-900 tracking-wide">에너지 이용 놀이판</h2>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <span class="flex items-center gap-1 bg-emerald-100/95 px-2 py-0.5 rounded-full border border-emerald-400">🪜 절약(UP)</span>
+            <span class="flex items-center gap-1 bg-rose-100/95 px-2 py-0.5 rounded-full border border-rose-400">🛝 낭비(DOWN)</span>
+          </div>
+        </div>
+
+        <!-- 6행 x 7열 그리드 + 사다리/미끄럼틀 SVG 오버레이 컨테이너 -->
+        <div id="boardContainer" class="relative p-2 sm:p-3 bg-[#5085BC]">
+          <!-- 42칸 그리드 -->
+          <div id="boardGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2 relative z-10">
+            <!-- JS에서 42칸 동적 생성 -->
+          </div>
+
+          <!-- 사다리 & 미끄럼틀 연결선 오버레이 (z-20) -->
+          <svg id="connectionsOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20" preserveAspectRatio="none">
+            <!-- JS에서 정확한 칸 좌표에 맞춰 사다리와 미끄럼틀 SVG 렌더링 -->
+          </svg>
+
+          <!-- 플레이어 말 오버레이 레이어 (z-30) -->
+          <div id="tokensLayer" class="absolute inset-0 pointer-events-none z-30">
+            <!-- Player 1 말 -->
+            <div id="tokenP1" class="absolute transition-all duration-300 ease-out flex flex-col items-center" style="width: 50px; height: 54px;">
+              <div id="tokenP1Inner" class="relative w-12 h-13 drop-shadow-md flex flex-col items-center">
+                <!-- JS로 선택한 캐릭터 받침대 말 SVG 삽입 -->
+              </div>
+            </div>
+
+            <!-- Player 2 말 -->
+            <div id="tokenP2" class="absolute transition-all duration-300 ease-out flex flex-col items-center" style="width: 50px; height: 54px;">
+              <div id="tokenP2Inner" class="relative w-12 h-13 drop-shadow-md flex flex-col items-center">
+                <!-- JS로 선택한 캐릭터 받침대 말 SVG 삽입 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측/하단: 캐릭터 상태, 주사위 컨트롤, 상황 중계창 (4컬럼) -->
+    <aside class="lg:col-span-4 w-full flex flex-col gap-3">
+
+      <!-- 플레이어 카드 2개 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <!-- Player 1 카드 -->
+        <div id="cardP1" class="bg-white rounded-3xl p-3 border-4 border-pink-400 shadow-md transition-all relative overflow-hidden">
+          <div id="turnBadgeP1" class="absolute top-2 right-2 bg-pink-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">내 차례!</div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <div id="cardAvatarP1" class="w-12 h-12 rounded-2xl bg-pink-50 border-2 border-pink-200 flex items-center justify-center float-character overflow-hidden p-0.5">
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">1P 플레이어</div>
+              <div id="cardNameP1" class="font-jua text-lg text-pink-600 leading-none">치이카와</div>
+              <div class="font-jua text-lg text-slate-800 mt-1"><span id="posTextP1">1</span><span class="text-xs font-sans text-slate-400"> / 42칸</span></div>
+            </div>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="barP1" class="bg-pink-500 h-full transition-all duration-500" style="width: 2.3%;"></div>
+          </div>
+        </div>
+
+        <!-- Player 2 카드 -->
+        <div id="cardP2" class="bg-white/80 rounded-3xl p-3 border-4 border-transparent shadow-md transition-all relative overflow-hidden">
+          <div id="turnBadgeP2" class="hidden absolute top-2 right-2 bg-amber-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">내 차례!</div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <div id="cardAvatarP2" class="w-12 h-12 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center float-character overflow-hidden p-0.5" style="animation-delay: 0.6s;">
+            </div>
+            <div>
+              <div id="cardSubP2" class="text-[10px] font-bold text-slate-400">2P 플레이어</div>
+              <div id="cardNameP2" class="font-jua text-lg text-amber-800 leading-none">쿠리만쥬</div>
+              <div class="font-jua text-lg text-slate-800 mt-1"><span id="posTextP2">1</span><span class="text-xs font-sans text-slate-400"> / 42칸</span></div>
+            </div>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="barP2" class="bg-amber-600 h-full transition-all duration-500" style="width: 2.3%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 주사위 굴리기 컨트롤 박스 -->
+      <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-amber-200 flex flex-col items-center text-center">
+        <div id="turnPrompt" class="font-jua text-lg sm:text-xl text-slate-800 mb-3">
+          <span class="text-pink-500">치이카와</span>가 주사위를 굴릴 차례예요!
+        </div>
+
+        <div class="flex items-center justify-center gap-4 w-full my-1">
+          <!-- 3D 느낌의 주사위 SVG -->
+          <div id="diceBox" onclick="handleRollClick()" class="w-20 h-20 sm:w-22 sm:h-22 bg-gradient-to-br from-white to-amber-50 rounded-3xl border-4 border-amber-400 shadow-lg flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition">
+            <svg id="diceSvg" viewBox="0 0 100 100" class="w-15 h-15">
+              <circle cx="50" cy="50" r="11" fill="#E11D48" />
+            </svg>
+          </div>
+
+          <button id="rollBtn" onclick="handleRollClick()" class="flex-1 max-w-[205px] py-4 px-4 rounded-3xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:translate-y-0.5 text-amber-950 font-jua text-xl sm:text-2xl shadow-[0_5px_0_#B45309] transition disabled:opacity-50 disabled:cursor-not-allowed">
+            🎲 주사위 굴리기!
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-400 mt-3">주사위나 버튼을 누르면 나온 수만큼 이동해요!</p>
+      </div>
+
+      <!-- 에너지 탐험 일지 (실시간 로그) -->
+      <div class="bg-white/95 rounded-3xl p-3.5 shadow-md border-2 border-emerald-200 flex-1 flex flex-col min-h-[155px] max-h-[235px]">
+        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+          <span class="font-jua text-base text-emerald-800 flex items-center gap-1.5">📝 놀이판 진행 일지</span>
+          <span class="text-[11px] text-slate-400">칸 클릭 시 내용 확인</span>
+        </div>
+        <div id="gameLog" class="flex-1 overflow-y-auto space-y-1.5 text-xs sm:text-sm pr-1">
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- =====================================================================
+       [모달 1] 캐릭터 말 선택 & 가위바위보 순서 정하기 모달 (게임 시작 시 표시)
+       ===================================================================== -->
+  <div id="setupModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="modal-pop bg-[#FFFDF7] w-full max-w-2xl rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-400 text-center my-auto">
+
+      <!-- STEP 1: 캐릭터 말 선택 화면 -->
+      <div id="stepCharSelect">
+        <div class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 font-jua text-xs sm:text-sm mb-2">
+          STEP 1 · 말 고르기
+        </div>
+        <h2 class="font-jua text-2xl sm:text-3xl text-slate-900 mb-1">어떤 말로 놀이판을 달릴까요?</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">1P와 2P가 사용할 귀여운 캐릭터 말을 각각 골라주세요!</p>
+
+        <!-- 대전 모드 선택 탭 -->
+        <div class="inline-flex bg-slate-100 p-1 rounded-2xl border border-slate-200 mb-4">
+          <button id="setupMode2P" onclick="setSetupMode(false)" class="px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base bg-white text-sky-700 shadow-xs transition">
+            👥 2인용 (친구와 함께)
+          </button>
+          <button id="setupMode1P" onclick="setSetupMode(true)" class="px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base text-slate-500 hover:text-slate-800 transition">
+            🤖 1인용 (컴퓨터와 대결)
+          </button>
+        </div>
+
+        <!-- 현재 선택 안내 배너 -->
+        <div id="selectTurnBanner" class="mb-3 py-2 px-4 rounded-2xl bg-pink-50 border-2 border-pink-300 font-jua text-base sm:text-lg text-pink-700">
+          👉 먼저 <b>1P (첫 번째 플레이어)</b>의 말을 골라주세요!
+        </div>
+
+        <!-- 5명의 캐릭터 카드 그리드 -->
+        <div id="characterGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5 mb-5">
+          <!-- JS에서 5명의 캐릭터 카드 생성 -->
+        </div>
+
+        <!-- 선택 현황 요약 및 다음 버튼 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50/80 p-3.5 rounded-2xl border border-amber-200">
+          <div class="flex items-center gap-3 text-left">
+            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-pink-200 shadow-2xs">
+              <span class="text-xs font-black text-pink-500">1P</span>
+              <span id="summaryP1Name" class="font-jua text-sm sm:text-base text-slate-800">미선택</span>
+            </div>
+            <span class="font-jua text-slate-400">VS</span>
+            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-2xs">
+              <span id="summaryP2Tag" class="text-xs font-black text-amber-600">2P</span>
+              <span id="summaryP2Name" class="font-jua text-sm sm:text-base text-slate-800">미선택</span>
+            </div>
+          </div>
+
+          <button id="toRpsBtn" onclick="goToRpsStep()" disabled class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-jua text-lg shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed">
+            가위바위보로 순서 정하기! ✌️
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: 가위바위보 선공 정하기 화면 -->
+      <div id="stepRps" class="hidden">
+        <div class="flex items-center justify-between mb-2">
+          <button onclick="backToCharSelect()" class="text-xs font-bold text-slate-500 hover:text-slate-800 bg-slate-100 px-3 py-1 rounded-full">
+            ← 말 다시 고르기
+          </button>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-sky-100 text-sky-900 font-jua text-xs sm:text-sm">
+            STEP 2 · 가위바위보 순서 정하기
+          </span>
+          <span class="w-20"></span>
+        </div>
+
+        <h2 class="font-jua text-2xl sm:text-3xl text-slate-900 mb-1">가위바위보로 먼저 출발할 사람을 정해요!</h2>
+        <p id="rpsInstruction" class="text-sm font-bold text-pink-600 mb-4">
+          1P가 가위, 바위, 보 중 하나를 선택해 주세요! (상대방에게 보이지 않아요)
+        </p>
+
+        <!-- 대결 스테이지 -->
+        <div class="grid grid-cols-11 items-center gap-2 bg-gradient-to-b from-sky-50 to-amber-50 p-4 rounded-3xl border-2 border-amber-200 mb-4">
+          <!-- 1P 영역 -->
+          <div class="col-span-5 flex flex-col items-center">
+            <div id="rpsAvatarP1" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-4 border-pink-400 shadow-md flex items-center justify-center p-1 mb-1.5"></div>
+            <div id="rpsNameP1" class="font-jua text-lg text-pink-600">치이카와</div>
+            <div id="rpsHandP1" class="mt-2 w-16 h-16 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center text-3xl shadow-inner">
+              ❓
+            </div>
+          </div>
+
+          <!-- 중앙 VS -->
+          <div class="col-span-1 flex flex-col items-center justify-center">
+            <span class="font-jua text-xl sm:text-2xl text-amber-500">VS</span>
+          </div>
+
+          <!-- 2P 영역 -->
+          <div class="col-span-5 flex flex-col items-center">
+            <div id="rpsAvatarP2" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-4 border-amber-500 shadow-md flex items-center justify-center p-1 mb-1.5"></div>
+            <div id="rpsNameP2" class="font-jua text-lg text-amber-800">쿠리만쥬</div>
+            <div id="rpsHandP2" class="mt-2 w-16 h-16 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center text-3xl shadow-inner">
+              ❓
+            </div>
+          </div>
+        </div>
+
+        <!-- 가위 / 바위 / 보 선택 버튼 -->
+        <div id="rpsButtonsRow" class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-4">
+          <button onclick="selectRpsMove('scissors')" class="rps-btn py-3.5 px-2 rounded-2xl bg-white hover:bg-amber-50 border-3 border-amber-300 shadow-md flex flex-col items-center gap-1">
+            <span class="text-4xl">✌️</span>
+            <span class="font-jua text-lg text-slate-800">가위</span>
+          </button>
+          <button onclick="selectRpsMove('rock')" class="rps-btn py-3.5 px-2 rounded-2xl bg-white hover:bg-amber-50 border-3 border-amber-300 shadow-md flex flex-col items-center gap-1">
+            <span class="text-4xl">✊</span>
+            <span class="font-jua text-lg text-slate-800">바위</span>
+          </button>
+          <button onclick="selectRpsMove('paper')" class="rps-btn py-3.5 px-2 rounded-2xl bg-white hover:bg-amber-50 border-3 border-amber-300 shadow-md flex flex-col items-center gap-1">
+            <span class="text-4xl">🖐️</span>
+            <span class="font-jua text-lg text-slate-800">보</span>
+          </button>
+        </div>
+
+        <!-- 가위바위보 결과 및 게임 시작 버튼 -->
+        <div id="rpsResultArea" class="hidden space-y-3">
+          <div id="rpsResultText" class="font-jua text-xl sm:text-2xl text-emerald-700 bg-emerald-50 py-2.5 px-4 rounded-2xl border-2 border-emerald-300">
+          </div>
+          <button id="startGameBtn" onclick="startBoardGame()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-jua text-xl sm:text-2xl shadow-lg transition transform active:scale-95">
+            🎲 놀이판 출발하기!
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 사다리 / 미끄럼틀 이벤트 팝업 모달 -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="eventModalCard" class="modal-pop bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border-4 border-emerald-400 text-center relative">
+      <div id="eventBadge" class="inline-block px-4 py-1 rounded-full font-jua text-sm mb-3 bg-emerald-100 text-emerald-800">
+        🪜 에너지 절약 사다리!
+      </div>
+
+      <!-- 캐릭터 반응 & 아이콘 -->
+      <div class="flex items-center justify-center gap-4 my-2">
+        <div id="eventCharAvatar" class="w-22 h-22 rounded-full bg-amber-50 border-2 border-amber-200 flex items-center justify-center shadow-inner p-1">
+        </div>
+        <div class="text-5xl" id="eventEmoji">🌡️</div>
+      </div>
+
+      <!-- 말판에 적힌 정확한 문제/문구 -->
+      <div class="my-3 p-4 rounded-2xl bg-slate-50 border-2 border-slate-200">
+        <div class="text-xs font-bold text-slate-400 mb-1" id="eventTileHeader">4번 칸의 에너지 이야기</div>
+        <p id="eventText" class="font-jua text-xl sm:text-2xl text-slate-800 leading-snug break-keep">
+          "냉난방을 할 때 적정 온도를 유지해요."
+        </p>
+      </div>
+
+      <!-- 캐릭터 대사 -->
+      <p id="eventSpeech" class="text-sm font-bold text-emerald-700 mb-4">
+      </p>
+
+      <!-- 이동 안내 버튼 -->
+      <button id="eventConfirmBtn" onclick="confirmEventMove()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-xl shadow-lg transition transform active:scale-95">
+        이동하기! 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- 우승 축하 모달 -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-pop bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border-4 border-amber-400 text-center">
+      <div class="text-5xl mb-2">🏆🎉</div>
+      <h2 id="winTitle" class="font-jua text-3xl text-amber-600 mb-2">우승!</h2>
+      <div id="winAvatar" class="w-28 h-28 mx-auto my-3 rounded-full bg-amber-50 border-4 border-amber-300 flex items-center justify-center shadow-md p-1.5"></div>
+      <p id="winDesc" class="text-slate-700 font-bold text-base mb-5 break-keep">
+        에너지 절약을 멋지게 실천하며 42번 도착 칸에 가장 먼저 도달했어요!
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="rematchSameChars()" class="py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-lg shadow-md transition">
+          ✌️ 가위바위보 재대결
+        </button>
+        <button onclick="openSetupModal()" class="py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-jua text-lg shadow-md transition">
+          🎭 말 다시 고르기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 규칙 & 전체 13개 에너지 문제 목록 모달 -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-white w-full max-w-2xl max-h-[85vh] rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-sky-400 flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="font-jua text-2xl text-sky-900">📖 에너지 이용 놀이판 규칙 & 문제 목록</h3>
+        <button onclick="closeHelpModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
+      <div class="overflow-y-auto py-3 space-y-4 text-sm pr-1">
+        <div class="bg-sky-50 p-3.5 rounded-2xl border border-sky-200 space-y-1">
+          <p class="font-bold text-sky-900">🎲 놀이 방법</p>
+          <p>• 5명의 캐릭터 중 원하는 말을 고르고, <b>가위바위보</b>를 이긴 사람이 먼저 출발합니다.</p>
+          <p>• <b>1번 [출발]</b>에서 시작해 번갈아 주사위를 굴려 <b>42번 [도착]</b>에 먼저 도착하면 승리합니다.</p>
+          <p>• <span class="text-emerald-700 font-bold">에너지를 절약하는 좋은 행동</span> 칸에 멈추면 <b>사다리</b>를 타고 위로 올라갑니다.</p>
+          <p>• <span class="text-rose-600 font-bold">에너지를 낭비하는 행동</span> 칸에 멈추면 <b>미끄럼틀</b>을 타고 아래로 미끄러집니다.</p>
+        </div>
+
+        <div>
+          <p class="font-bold text-emerald-800 mb-1.5">🪜 사다리 칸 (에너지 절약 행동 - 7곳)</p>
+          <ul id="helpLadderList" class="space-y-1.5"></ul>
+        </div>
+
+        <div>
+          <p class="font-bold text-rose-700 mb-1.5">🛝 미끄럼틀 칸 (에너지 낭비 및 오염 - 6곳)</p>
+          <ul id="helpSlideList" class="space-y-1.5"></ul>
+        </div>
+      </div>
+      <div class="pt-3 border-t border-slate-200">
+        <button onclick="closeHelpModal()" class="w-full py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-jua text-lg">확인했어요!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 1. 5명의 캐릭터 데이터 (업로드된 5장의 캐릭터 일러스트 디테일 완벽 반영)
+     */
+    const CHARACTERS = {
+      chiikawa: {
+        id: 'chiikawa',
+        name: '치이카와',
+        badgeColor: 'bg-pink-500',
+        borderColor: 'border-pink-400',
+        textColor: 'text-pink-600',
+        bgSoft: 'bg-pink-50',
+        baseColor: '#F472B6',
+        winQuote: '치이카와가 에너지 절약을 열심히 실천해서 42번 도착 칸에 가장 먼저 들어왔어요!',
+        ladderQuote: (to) => `치이카와: "와아! 에너지를 아껴서 ${to}번 칸으로 올라가자!"`,
+        slideQuote: (to) => `치이카와: "으앙... 에너지를 낭비해서 ${to}번 칸으로 미끄러져요..."`
+      },
+      kurimanju: {
+        id: 'kurimanju',
+        name: '쿠리만쥬',
+        badgeColor: 'bg-amber-700',
+        borderColor: 'border-amber-500',
+        textColor: 'text-amber-800',
+        bgSoft: 'bg-amber-50',
+        baseColor: '#D97706',
+        winQuote: '쿠리만쥬 선배가 에너지를 알뜰하게 아끼고 "캬~!" 외치며 1등으로 도착했어요!',
+        ladderQuote: (to) => `쿠리만쥬: "캬~! 멋진 에너지 절약이야! ${to}번 칸으로 올라가자!"`,
+        slideQuote: (to) => `쿠리만쥬: "으음... 다음엔 꼭 아껴 쓰자! ${to}번 칸으로 내려갑니다."`
+      },
+      hachiware: {
+        id: 'hachiware',
+        name: '하치와레',
+        badgeColor: 'bg-sky-600',
+        borderColor: 'border-sky-400',
+        textColor: 'text-sky-700',
+        bgSoft: 'bg-sky-50',
+        baseColor: '#38BDF8',
+        winQuote: '하치와레가 "해냈어~!"를 외치며 42번 도착 칸에 가장 먼저 도착했어요!',
+        ladderQuote: (to) => `하치와레: "대단해! 에너지를 절약해서 ${to}번 칸으로 올라가자!"`,
+        slideQuote: (to) => `하치와레: "어떡해~ 에너지를 낭비해서 ${to}번 칸으로 미끄러졌어!"`
+      },
+      usagi: {
+        id: 'usagi',
+        name: '우사기',
+        badgeColor: 'bg-yellow-500',
+        borderColor: 'border-yellow-400',
+        textColor: 'text-yellow-700',
+        bgSoft: 'bg-yellow-50',
+        baseColor: '#FACC15',
+        winQuote: '우사기가 "우라! 야하!" 신나게 외치며 1등으로 42번 도착 칸을 통과했어요!',
+        ladderQuote: (to) => `우사기: "야하~! 에너지 절약 최고! ${to}번 칸으로 점프!"`,
+        slideQuote: (to) => `우사기: "우라...?! 에너지를 아껴야지! ${to}번 칸으로 미끄러졌다!"`
+      },
+      rakko: {
+        id: 'rakko',
+        name: '랏코',
+        badgeColor: 'bg-orange-600',
+        borderColor: 'border-orange-400',
+        textColor: 'text-orange-700',
+        bgSoft: 'bg-orange-50',
+        baseColor: '#FB923C',
+        winQuote: '듬직한 토벌 랭커 랏코 선배가 에너지 절약 모범을 보이며 1등으로 도착했어요!',
+        ladderQuote: (to) => `랏코: "훌륭한 실천이다! 이 사다리를 타고 ${to}번 칸으로 전진하자!"`,
+        slideQuote: (to) => `랏코: "방심했군... 에너지를 낭비해 ${to}번 칸으로 후퇴한다!"`
+      }
+    };
+
+    /**
+     * 5명의 업로드 이미지 기반 고품질 커스텀 SVG 일러스트 생성기
+     * (withBase = true 일 경우 보드게임 말 받침대 포함)
+     */
+    function getCharacterSvg(charId, withBase = false) {
+      const char = CHARACTERS[charId] || CHARACTERS.chiikawa;
+      let innerArt = '';
+
+      if (charId === 'chiikawa') {
+        // 1. 치이카와 (하얀 몸, 분홍 줄무늬 볼터치, 분홍 곰돌이 포셰트 가방)
+        innerArt = `
+          <!-- 귀 -->
+          <circle cx="28" cy="18" r="8" fill="#FFFFFF" stroke="#1E1B18" stroke-width="4" />
+          <circle cx="72" cy="18" r="8" fill="#FFFFFF" stroke="#1E1B18" stroke-width="4" />
+          <!-- 몸통 겸 얼굴 -->
+          <path d="M22 25 C12 42, 14 75, 42 84 C68 86, 86 72, 80 42 C78 28, 68 18, 50 18 C34 18, 25 22, 22 25 Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="4" stroke-linejoin="round" />
+          <!-- 왼팔/오른팔 -->
+          <path d="M18 56 Q10 60 17 65" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M81 55 Q89 59 81 64" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.8" stroke-linecap="round" />
+          <!-- 눈썹 -->
+          <path d="M35 32 Q39 30 42 32" stroke="#1E1B18" stroke-width="3" fill="none" stroke-linecap="round" />
+          <path d="M58 32 Q61 30 65 32" stroke="#1E1B18" stroke-width="3" fill="none" stroke-linecap="round" />
+          <!-- 눈 -->
+          <circle cx="39" cy="41" r="4.5" fill="#1E1B18" />
+          <circle cx="37.5" cy="39.5" r="1.6" fill="#FFFFFF" />
+          <circle cx="61" cy="41" r="4.5" fill="#1E1B18" />
+          <circle cx="59.5" cy="39.5" r="1.6" fill="#FFFFFF" />
+          <!-- 분홍 볼터치 + 빗금 -->
+          <ellipse cx="29" cy="49" rx="6.5" ry="4" fill="#F9A8D4" />
+          <path d="M26 47 L25 51 M29 47 L28 51 M32 47 L31 51" stroke="#1E1B18" stroke-width="1.6" stroke-linecap="round" />
+          <ellipse cx="71" cy="49" rx="6.5" ry="4" fill="#F9A8D4" />
+          <path d="M68 47 L67 51 M71 47 L70 51 M74 47 L73 51" stroke="#1E1B18" stroke-width="1.6" stroke-linecap="round" />
+          <!-- 입 (ω 모양) -->
+          <path d="M46 49 Q48 52 50 49 Q52 52 54 49" stroke="#1E1B18" stroke-width="2.8" fill="none" stroke-linecap="round" />
+          <!-- 곰돌이 포셰트 끈 & 분홍 가방 -->
+          <path d="M22 62 Q48 72 68 70" stroke="#1E1B18" stroke-width="3" fill="none" />
+          <circle cx="72" cy="72" r="8.5" fill="#F9A8D4" stroke="#1E1B18" stroke-width="3" />
+          <circle cx="66" cy="64" r="3" fill="#F9A8D4" stroke="#1E1B18" stroke-width="2.5" />
+          <circle cx="78" cy="64" r="3" fill="#F9A8D4" stroke="#1E1B18" stroke-width="2.5" />
+          <circle cx="72" cy="73" r="3" fill="#FFFFFF" />
+        `;
+      } else if (charId === 'kurimanju') {
+        // 2. 쿠리만쥬 (갈색 밤껍질 머리, 연녹색~크림색 그라데이션 몸, 작은 귀와 아담한 입)
+        innerArt = `
+          <defs>
+            <linearGradient id="kuriGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#A8B89E" />
+              <stop offset="55%" stop-color="#C5CEB4" />
+              <stop offset="85%" stop-color="#FDE6C4" />
+            </linearGradient>
+          </defs>
+          <!-- 작은 귀 -->
+          <circle cx="21" cy="33" r="5" fill="#A8B89E" stroke="#1E1B18" stroke-width="3.5" />
+          <circle cx="79" cy="33" r="5" fill="#A8B89E" stroke="#1E1B18" stroke-width="3.5" />
+          <!-- 전체 몸통 -->
+          <path d="M22 30 C14 44, 14 76, 30 85 L70 85 C86 76, 86 44, 78 30 C70 15, 30 15, 22 30 Z" fill="url(#kuriGrad)" stroke="#1E1B18" stroke-width="3.8" />
+          <!-- 갈색 밤 껍질 뚜껑 -->
+          <path d="M22 29 C32 13, 68 13, 78 29 C65 39, 35 39, 22 29 Z" fill="#6B4423" stroke="#1E1B18" stroke-width="3.8" />
+          <!-- 눈 -->
+          <circle cx="40" cy="54" r="3.8" fill="#1E1B18" />
+          <circle cx="39" cy="52.8" r="1.3" fill="#FFFFFF" />
+          <circle cx="60" cy="54" r="3.8" fill="#1E1B18" />
+          <circle cx="59" cy="52.8" r="1.3" fill="#FFFFFF" />
+          <!-- 입 (ω + 아래 짧은 선) -->
+          <path d="M47 61 Q48.5 63.5 50 61 Q51.5 63.5 53 61" stroke="#1E1B18" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          <line x1="48.5" y1="66" x2="51.5" y2="66" stroke="#1E1B18" stroke-width="2.2" stroke-linecap="round" />
+          <!-- 짧은 팔 -->
+          <path d="M24 72 Q28 78 25 81" stroke="#1E1B18" stroke-width="3" fill="none" stroke-linecap="round" />
+          <path d="M76 72 Q72 78 75 81" stroke="#1E1B18" stroke-width="3" fill="none" stroke-linecap="round" />
+        `;
+      } else if (charId === 'hachiware') {
+        // 3. 하치와레 (파란 가르마 앞머리 & 고양이 귀, 복슬복슬한 하얀 털, 파란 꼬리)
+        innerArt = `
+          <!-- 파란 꼬리 -->
+          <path d="M76 74 Q92 68 88 82 Q82 88 72 84" fill="#78A2B7" stroke="#1E1B18" stroke-width="3.5" />
+          <!-- 복슬복슬 하얀 몸 -->
+          <path d="M25 32 C14 45, 14 75, 28 85 L72 85 C86 75, 86 45, 75 32 Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.8" stroke-dasharray="10 3 14 3" />
+          <!-- 파란 가르마 머리카락 & 뾰족 귀 -->
+          <path d="M23 36 L30 16 L43 27 Q50 25 57 27 L70 16 L77 36 Q62 42 50 35 Q38 42 23 36 Z" fill="#78A2B7" stroke="#1E1B18" stroke-width="3.8" stroke-linejoin="round" />
+          <!-- 눈썹 점 -->
+          <circle cx="40" cy="43" r="1.5" fill="#1E1B18" />
+          <circle cx="60" cy="43" r="1.5" fill="#1E1B18" />
+          <!-- 눈 -->
+          <circle cx="39" cy="51" r="4.2" fill="#1E1B18" />
+          <circle cx="38" cy="49.5" r="1.5" fill="#FFFFFF" />
+          <circle cx="61" cy="51" r="4.2" fill="#1E1B18" />
+          <circle cx="60" cy="49.5" r="1.5" fill="#FFFFFF" />
+          <!-- 분홍 볼터치 + 빗금 -->
+          <ellipse cx="30" cy="57" rx="6" ry="3.5" fill="#F9A8D4" />
+          <path d="M27 55 L26 59 M30 55 L29 59 M33 55 L32 59" stroke="#1E1B18" stroke-width="1.5" stroke-linecap="round" />
+          <ellipse cx="70" cy="57" rx="6" ry="3.5" fill="#F9A8D4" />
+          <path d="M67 55 L66 59 M70 55 L69 59 M73 55 L72 59" stroke="#1E1B18" stroke-width="1.5" stroke-linecap="round" />
+          <!-- 고양이 입 -->
+          <path d="M46 57 Q48 60 50 57 Q52 60 54 57" stroke="#1E1B18" stroke-width="2.6" fill="none" stroke-linecap="round" />
+        `;
+      } else if (charId === 'usagi') {
+        // 4. 우사기 (노란 토끼 후드 & 길쭉한 두 귀, 크림색 얼굴, 당찬 눈썹)
+        innerArt = `
+          <!-- 긴 노란 토끼 귀 2개 -->
+          <path d="M48 25 L64 6 Q70 5 69 12 L57 29" fill="#FDE047" stroke="#1E1B18" stroke-width="3.8" stroke-linejoin="round" />
+          <path d="M58 29 L76 13 Q82 13 80 20 L65 36" fill="#FDE047" stroke="#1E1B18" stroke-width="3.8" stroke-linejoin="round" />
+          <!-- 노란 후드 몸통 -->
+          <ellipse cx="47" cy="55" rx="31" ry="30" fill="#FDE047" stroke="#1E1B18" stroke-width="3.8" />
+          <!-- 크림색 얼굴 창 -->
+          <circle cx="47" cy="54" r="22" fill="#FEF9C3" stroke="#1E1B18" stroke-width="3.5" />
+          <!-- 힘찬 눈썹 -->
+          <path d="M38 43 Q46 39 54 43" stroke="#1E1B18" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          <!-- 눈 -->
+          <circle cx="40" cy="50" r="3.6" fill="#1E1B18" />
+          <circle cx="39.5" cy="49" r="1.2" fill="#FFFFFF" />
+          <circle cx="55" cy="52" r="3.6" fill="#1E1B18" />
+          <circle cx="54.5" cy="51" r="1.2" fill="#FFFFFF" />
+          <!-- 볼터치 -->
+          <ellipse cx="32" cy="55" rx="5" ry="3.2" fill="#F9A8D4" />
+          <ellipse cx="60" cy="59" rx="5" ry="3.2" fill="#F9A8D4" />
+          <!-- 장난꾸러기 입 -->
+          <path d="M43 57 Q46 61 48 58 Q50 61 52 58" stroke="#1E1B18" stroke-width="2.6" fill="none" stroke-linecap="round" />
+        `;
+      } else if (charId === 'rakko') {
+        // 5. 랏코 (크림색 복슬복슬 해달, 오른쪽 눈 위 십자 흉터, 하얀 망토 + 검은 단추)
+        innerArt = `
+          <!-- 망토 자락 -->
+          <path d="M68 62 L85 65 L75 83 L55 83 Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" />
+          <!-- 복슬복슬 크림색 몸통 -->
+          <ellipse cx="48" cy="52" rx="28" ry="31" fill="#FEF3C7" stroke="#1E1B18" stroke-width="3.8" stroke-dasharray="9 3 12 3" />
+          <!-- 작은 귀 -->
+          <circle cx="23" cy="48" r="4" fill="#1E1B18" />
+          <circle cx="72" cy="38" r="4" fill="#1E1B18" />
+          <!-- 오른쪽 눈 위 십자(✦) 흉터 -->
+          <path d="M32 39 L34 45 L39 47 L33 49 L31 54 L29 48 L25 46 L30 44 Z" fill="#FDE68A" stroke="#1E1B18" stroke-width="2.2" stroke-linejoin="round" />
+          <!-- 듬직한 눈 -->
+          <circle cx="40" cy="52" r="3.8" fill="#1E1B18" />
+          <circle cx="39" cy="51" r="1.2" fill="#FFFFFF" />
+          <circle cx="56" cy="50" r="3.8" fill="#1E1B18" />
+          <circle cx="55" cy="49" r="1.2" fill="#FFFFFF" />
+          <!-- 볼터치 -->
+          <ellipse cx="32" cy="57" rx="5" ry="3" fill="#FBCFE8" />
+          <ellipse cx="63" cy="55" rx="5" ry="3" fill="#FBCFE8" />
+          <!-- 입 -->
+          <path d="M45 56 Q47.5 59 49 56 Q50.5 59 53 56" stroke="#1E1B18" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <!-- 하얀 망토 스카프 & 검은 단추 -->
+          <path d="M25 60 Q48 70 72 58 L71 67 Q48 79 26 68 Z" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5" stroke-linejoin="round" />
+          <ellipse cx="52" cy="71" rx="6" ry="3.5" fill="#1E1B18" />
+        `;
+      }
+
+      if (withBase) {
+        // 말판 위 보드게임 피규어 받침대 포함 SVG
+        return `
+          <svg viewBox="0 0 100 105" class="w-full h-full overflow-visible">
+            <!-- 보드게임 원형 받침대 -->
+            <ellipse cx="50" cy="91" rx="34" ry="10" fill="${char.baseColor}" stroke="#1E1B18" stroke-width="3.5" />
+            <ellipse cx="50" cy="88" rx="30" ry="7.5" fill="#FFFFFF" opacity="0.45" />
+            <g transform="translate(2, 2)">
+              ${innerArt}
+            </g>
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 100 95" class="w-full h-full">
+          ${innerArt}
+        </svg>
+      `;
+    }
+
+    /**
+     * 2. 놀이판 데이터 정의 (업로드된 '에너지 이용 놀이판' 사진과 100% 동일하게 구성)
+     */
+    const BOARD_EVENTS = {
+      // 사다리 (에너지 절약 -> 올라감)
+      4:  { type: 'ladder', to: 10, icon: '🌡️', text: '냉난방을 할 때 적정 온도를 유지해요.' },
+      8:  { type: 'ladder', to: 19, icon: '☀️', text: '태양 에너지를 이용해요.' },
+      15: { type: 'ladder', to: 28, icon: '📢', text: '에너지 절약 캠페인에 참여해요.' },
+      19: { type: 'ladder', to: 24, icon: '🌬️', text: '수력, 풍력과 같은 재생 에너지를 이용해요.' },
+      22: { type: 'ladder', to: 35, icon: '🌿', text: '자원과 에너지를 절약할 수 있는 친환경 제품을 이용해요.' },
+      30: { type: 'ladder', to: 41, icon: '🤝', text: '여러 나라가 협력해 에너지 문제를 해결해요.' },
+      32: { type: 'ladder', to: 38, icon: '🚲', text: '가까운 곳을 갈 때는 걷거나 자전거를 이용해요.' },
+
+      // 미끄럼틀 (에너지 낭비/환경오염 -> 내려감)
+      9:  { type: 'slide',  to: 6,  icon: '🪟', text: '창문을 열고 난방을 해서 에너지를 낭비해요.' },
+      12: { type: 'slide',  to: 3,  icon: '🛢️', text: '석유로 에너지를 얻어 이산화 탄소가 발생해요.' },
+      18: { type: 'slide',  to: 11, icon: '💡', text: '빈방에 조명을 켜서 에너지를 낭비해요.' },
+      26: { type: 'slide',  to: 17, icon: '🚗', text: '가까운 거리도 항상 자동차를 타고 가요.' },
+      37: { type: 'slide',  to: 34, icon: '🏭', text: '공장에서 에너지를 많이 소모하는 기계를 사용해요.' },
+      40: { type: 'slide',  to: 31, icon: '📺', text: '보지 않는 텔레비전을 켜 두어 에너지를 낭비해요.' }
+    };
+
+    // 연한 파스텔톤 (연한 파랑 -> 연한 핑크 -> 연한 초록 -> 연한 노랑) 반복 패턴
+    const PASTEL_TILE_PALETTE = [
+      'bg-[#D6EEFF] text-slate-900 border-[#7BB8E8]', // 1: 연한 파랑
+      'bg-[#FFD9E6] text-slate-900 border-[#F29AB8]', // 2: 연한 핑크
+      'bg-[#D8F5DC] text-slate-900 border-[#82CF8E]', // 3: 연한 초록
+      'bg-[#FFF6CC] text-slate-900 border-[#E6CC6A]'  // 4: 연한 노랑
+    ];
+
+    function getTileColorClass(num) {
+      return PASTEL_TILE_PALETTE[(num - 1) % 4];
+    }
+
+    /**
+     * 3. 게임 상태 변수
+     */
+    let state = {
+      selectedChars: { 1: null, 2: null },
+      selectingPlayer: 1,
+      vsComputer: false,
+      rpsStepPlayer: 1,
+      rpsChoices: { 1: null, 2: null },
+      rpsWinner: 1,
+      positions: { 1: 1, 2: 1 },
+      currentPlayer: 1,
+      isMoving: false,
+      gameOver: false,
+      soundEnabled: true,
+      pendingEvent: null
+    };
+
+    /**
+     * 4. 효과음 생성기 (Web Audio API)
+     */
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(900, now + 0.07);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'step') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'dice') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(300 + Math.random() * 250, now);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'ladder') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.16, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.22);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.22);
+          });
+        } else if (type === 'slide') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.46);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.2, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.3);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.12);
+            o.stop(now + idx * 0.12 + 0.3);
+          });
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * 5. 캐릭터 선택 & 가위바위보 셋업 흐름
+     */
+    function openSetupModal() {
+      state.selectedChars = { 1: null, 2: null };
+      state.selectingPlayer = 1;
+      document.getElementById('stepCharSelect').classList.remove('hidden');
+      document.getElementById('stepRps').classList.add('hidden');
+      document.getElementById('winModal').classList.add('hidden');
+      document.getElementById('setupModal').classList.remove('hidden');
+      renderCharacterGrid();
+    }
+
+    function setSetupMode(isAi) {
+      state.vsComputer = isAi;
+      state.selectedChars = { 1: null, 2: null };
+      state.selectingPlayer = 1;
+
+      const btn2P = document.getElementById('setupMode2P');
+      const btn1P = document.getElementById('setupMode1P');
+      if (!isAi) {
+        btn2P.className = 'px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base bg-white text-sky-700 shadow-xs transition';
+        btn1P.className = 'px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base text-slate-500 hover:text-slate-800 transition';
+        document.getElementById('summaryP2Tag').textContent = '2P';
+      } else {
+        btn1P.className = 'px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base bg-white text-amber-700 shadow-xs transition';
+        btn2P.className = 'px-4 py-1.5 rounded-xl font-jua text-sm sm:text-base text-slate-500 hover:text-slate-800 transition';
+        document.getElementById('summaryP2Tag').textContent = 'AI';
+      }
+      renderCharacterGrid();
+    }
+
+    function renderCharacterGrid() {
+      const grid = document.getElementById('characterGrid');
+      grid.innerHTML = '';
+
+      Object.values(CHARACTERS).forEach((char) => {
+        const isP1 = state.selectedChars[1] === char.id;
+        const isP2 = state.selectedChars[2] === char.id;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        let borderStyle = 'border-slate-200 bg-white hover:border-amber-300';
+        if (isP1) borderStyle = 'border-pink-500 bg-pink-50 ring-4 ring-pink-200';
+        if (isP2) borderStyle = 'border-amber-500 bg-amber-50 ring-4 ring-amber-200';
+
+        card.className = `char-card relative rounded-2xl p-2.5 border-3 flex flex-col items-center shadow-sm ${borderStyle}`;
+        card.onclick = () => handleSelectCharacter(char.id);
+
+        let badgeHtml = '';
+        if (isP1) {
+          badgeHtml = `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-pink-500 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">1P 선택</span>`;
+        } else if (isP2) {
+          const tag = state.vsComputer ? '컴퓨터' : '2P 선택';
+          badgeHtml = `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">${tag}</span>`;
+        }
+
+        card.innerHTML = `
+          ${badgeHtml}
+          <div class="w-16 h-16 sm:w-20 sm:h-20 my-1 flex items-center justify-center">
+            ${getCharacterSvg(char.id, false)}
+          </div>
+          <span class="font-jua text-base sm:text-lg text-slate-800">${char.name}</span>
+        `;
+        grid.appendChild(card);
+      });
+
+      // 선택 현황 배너 & 요약 업데이트
+      const banner = document.getElementById('selectTurnBanner');
+      const p1Char = state.selectedChars[1] ? CHARACTERS[state.selectedChars[1]] : null;
+      const p2Char = state.selectedChars[2] ? CHARACTERS[state.selectedChars[2]] : null;
+
+      document.getElementById('summaryP1Name').textContent = p1Char ? p1Char.name : '미선택';
+      document.getElementById('summaryP2Name').textContent = p2Char ? p2Char.name : '미선택';
+
+      if (!p1Char) {
+        banner.className = 'mb-3 py-2 px-4 rounded-2xl bg-pink-50 border-2 border-pink-300 font-jua text-base sm:text-lg text-pink-700';
+        banner.innerHTML = `👉 먼저 <b>1P (첫 번째 플레이어)</b>의 말을 골라주세요!`;
+      } else if (!p2Char) {
+        banner.className = 'mb-3 py-2 px-4 rounded-2xl bg-amber-50 border-2 border-amber-300 font-jua text-base sm:text-lg text-amber-800';
+        banner.innerHTML = `👉 이제 <b>2P (두 번째 플레이어)</b>의 말을 골라주세요!`;
+      } else {
+        banner.className = 'mb-3 py-2 px-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 font-jua text-base sm:text-lg text-emerald-800';
+        banner.innerHTML = `✨ <b>${p1Char.name}</b> VS <b>${p2Char.name}</b> 준비 완료!`;
+      }
+
+      document.getElementById('toRpsBtn').disabled = !(p1Char && p2Char);
+    }
+
+    function handleSelectCharacter(charId) {
+      playSound('pop');
+
+      // 이미 선택된 캐릭터를 다시 누르면 선택 해제
+      if (state.selectedChars[1] === charId) {
+        state.selectedChars[1] = null;
+        if (state.vsComputer) state.selectedChars[2] = null;
+        state.selectingPlayer = 1;
+        renderCharacterGrid();
+        return;
+      }
+      if (!state.vsComputer && state.selectedChars[2] === charId) {
+        state.selectedChars[2] = null;
+        state.selectingPlayer = 2;
+        renderCharacterGrid();
+        return;
+      }
+
+      if (state.vsComputer) {
+        // 1인용 모드: 1P 선택 시 AI가 다른 캐릭터 자동 선택
+        state.selectedChars[1] = charId;
+        const others = Object.keys(CHARACTERS).filter((id) => id !== charId);
+        // 기본으로 쿠리만쥬를 우선 배정하되, 1P가 쿠리만쥬를 골랐으면 다른 캐릭터 배정
+        state.selectedChars[2] = others.includes('kurimanju')
+          ? 'kurimanju'
+          : others[Math.floor(Math.random() * others.length)];
+      } else {
+        // 2인용 모드: 1P -> 2P 순서로 선택
+        if (!state.selectedChars[1]) {
+          state.selectedChars[1] = charId;
+          state.selectingPlayer = 2;
+        } else if (!state.selectedChars[2]) {
+          state.selectedChars[2] = charId;
+        } else {
+          // 둘 다 선택된 상태에서 다른 캐릭터 클릭 시 2P 변경
+          state.selectedChars[2] = charId;
+        }
+      }
+
+      renderCharacterGrid();
+    }
+
+    function backToCharSelect() {
+      document.getElementById('stepRps').classList.add('hidden');
+      document.getElementById('stepCharSelect').classList.remove('hidden');
+    }
+
+    function goToRpsStep() {
+      if (!state.selectedChars[1] || !state.selectedChars[2]) return;
+      playSound('pop');
+
+      document.getElementById('stepCharSelect').classList.add('hidden');
+      document.getElementById('stepRps').classList.remove('hidden');
+
+      resetRpsRound();
+    }
+
+    function resetRpsRound() {
+      state.rpsStepPlayer = 1;
+      state.rpsChoices = { 1: null, 2: null };
+
+      const c1 = CHARACTERS[state.selectedChars[1]];
+      const c2 = CHARACTERS[state.selectedChars[2]];
+
+      document.getElementById('rpsAvatarP1').innerHTML = getCharacterSvg(c1.id, false);
+      document.getElementById('rpsNameP1').textContent = `1P ${c1.name}`;
+      document.getElementById('rpsHandP1').textContent = '❓';
+
+      document.getElementById('rpsAvatarP2').innerHTML = getCharacterSvg(c2.id, false);
+      document.getElementById('rpsNameP2').textContent = `${state.vsComputer ? 'AI' : '2P'} ${c2.name}`;
+      document.getElementById('rpsHandP2').textContent = '❓';
+
+      document.getElementById('rpsButtonsRow').classList.remove('hidden');
+      document.getElementById('rpsResultArea').classList.add('hidden');
+
+      const inst = document.getElementById('rpsInstruction');
+      inst.className = 'text-sm sm:text-base font-bold text-pink-600 mb-4';
+      inst.textContent = state.vsComputer
+        ? `1P(${c1.name})가 가위, 바위, 보 중 하나를 내주세요!`
+        : `먼저 1P(${c1.name})가 가위, 바위, 보 중 하나를 골라주세요! (비밀 선택)`;
+    }
+
+    const RPS_EMOJI = { scissors: '✌️', rock: '✊', paper: '🖐️' };
+
+    function selectRpsMove(move) {
+      playSound('pop');
+      const moves = ['scissors', 'rock', 'paper'];
+
+      if (state.vsComputer) {
+        state.rpsChoices[1] = move;
+        state.rpsChoices[2] = moves[Math.floor(Math.random() * 3)];
+        resolveRpsBattle();
+      } else {
+        if (state.rpsStepPlayer === 1) {
+          state.rpsChoices[1] = move;
+          state.rpsStepPlayer = 2;
+          document.getElementById('rpsHandP1').textContent = '✅';
+          const c2 = CHARACTERS[state.selectedChars[2]];
+          const inst = document.getElementById('rpsInstruction');
+          inst.className = 'text-sm sm:text-base font-bold text-amber-700 mb-4';
+          inst.textContent = `1P 선택 완료! 이제 2P(${c2.name})가 가위, 바위, 보 중 하나를 골라주세요!`;
+        } else {
+          state.rpsChoices[2] = move;
+          resolveRpsBattle();
+        }
+      }
+    }
+
+    function resolveRpsBattle() {
+      const m1 = state.rpsChoices[1];
+      const m2 = state.rpsChoices[2];
+
+      document.getElementById('rpsHandP1').textContent = RPS_EMOJI[m1];
+      document.getElementById('rpsHandP2').textContent = RPS_EMOJI[m2];
+
+      const c1 = CHARACTERS[state.selectedChars[1]];
+      const c2 = CHARACTERS[state.selectedChars[2]];
+      const resText = document.getElementById('rpsResultText');
+      const resArea = document.getElementById('rpsResultArea');
+      const startBtn = document.getElementById('startGameBtn');
+
+      if (m1 === m2) {
+        // 비겼을 때
+        playSound('dice');
+        document.getElementById('rpsButtonsRow').classList.add('hidden');
+        resArea.classList.remove('hidden');
+        resText.className = 'font-jua text-xl sm:text-2xl text-amber-700 bg-amber-50 py-2.5 px-4 rounded-2xl border-2 border-amber-300';
+        resText.textContent = '비겼어요! 다시 한 번 가위바위보! 🤝';
+        startBtn.textContent = '🔄 다시 내기!';
+        startBtn.onclick = () => resetRpsRound();
+        return;
+      }
+
+      // 승패 판정
+      const p1Wins =
+        (m1 === 'scissors' && m2 === 'paper') ||
+        (m1 === 'rock' && m2 === 'scissors') ||
+        (m1 === 'paper' && m2 === 'rock');
+
+      state.rpsWinner = p1Wins ? 1 : 2;
+      const winnerChar = p1Wins ? c1 : c2;
+      const winnerTag = p1Wins ? '1P' : (state.vsComputer ? 'AI' : '2P');
+
+      playSound('ladder');
+      document.getElementById('rpsButtonsRow').classList.add('hidden');
+      resArea.classList.remove('hidden');
+      resText.className = 'font-jua text-xl sm:text-2xl text-emerald-700 bg-emerald-50 py-2.5 px-4 rounded-2xl border-2 border-emerald-300';
+      resText.innerHTML = `🎉 <b>${winnerTag} ${winnerChar.name}</b> 승리! 먼저 주사위를 굴려요!`;
+      startBtn.textContent = `🎲 ${winnerChar.name}부터 놀이판 출발하기!`;
+      startBtn.onclick = () => startBoardGame();
+    }
+
+    function rematchSameChars() {
+      document.getElementById('winModal').classList.add('hidden');
+      document.getElementById('stepCharSelect').classList.add('hidden');
+      document.getElementById('stepRps').classList.remove('hidden');
+      document.getElementById('setupModal').classList.remove('hidden');
+      resetRpsRound();
+    }
+
+    function startBoardGame() {
+      playSound('pop');
+      document.getElementById('setupModal').classList.add('hidden');
+
+      state.positions = { 1: 1, 2: 1 };
+      state.currentPlayer = state.rpsWinner;
+      state.isMoving = false;
+      state.gameOver = false;
+      state.pendingEvent = null;
+
+      applySelectedCharactersToBoard();
+      renderDiceFace(1);
+
+      const firstChar = CHARACTERS[state.selectedChars[state.currentPlayer]];
+      document.getElementById('gameLog').innerHTML = `
+        <div class="p-2 rounded-xl bg-amber-50 text-amber-900 font-medium">
+          ✌️ 가위바위보에서 이긴 <b>${firstChar.name}</b>부터 출발합니다! 42번 도착 칸까지 화이팅!
+        </div>
+      `;
+
+      updateTurnUI();
+      updateTokenPositions(false);
+
+      // 만약 컴퓨터가 가위바위보를 이겨서 선공일 경우 자동 굴리기
+      if (state.vsComputer && state.currentPlayer === 2) {
+        document.getElementById('rollBtn').disabled = true;
+        setTimeout(() => {
+          if (!state.gameOver && state.currentPlayer === 2) rollDice();
+        }, 900);
+      } else {
+        document.getElementById('rollBtn').disabled = false;
+      }
+    }
+
+    function applySelectedCharactersToBoard() {
+      const c1 = CHARACTERS[state.selectedChars[1] || 'chiikawa'];
+      const c2 = CHARACTERS[state.selectedChars[2] || 'kurimanju'];
+
+      // 말판 위 받침대 말 렌더링
+      document.getElementById('tokenP1Inner').innerHTML = `
+        ${getCharacterSvg(c1.id, true)}
+        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 ${c1.badgeColor} text-white text-[9px] font-black px-1.5 py-0.2 rounded-full whitespace-nowrap shadow">${c1.name}</span>
+      `;
+      document.getElementById('tokenP2Inner').innerHTML = `
+        ${getCharacterSvg(c2.id, true)}
+        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 ${c2.badgeColor} text-white text-[9px] font-black px-1.5 py-0.2 rounded-full whitespace-nowrap shadow">${c2.name}</span>
+      `;
+
+      // 우측 상태 카드 업데이트
+      document.getElementById('cardAvatarP1').innerHTML = getCharacterSvg(c1.id, false);
+      document.getElementById('cardNameP1').textContent = c1.name;
+      document.getElementById('cardNameP1').className = `font-jua text-lg ${c1.textColor} leading-none`;
+      document.getElementById('barP1').className = `${c1.badgeColor} h-full transition-all duration-500`;
+
+      document.getElementById('cardAvatarP2').innerHTML = getCharacterSvg(c2.id, false);
+      document.getElementById('cardSubP2').textContent = state.vsComputer ? '컴퓨터 (AI)' : '2P 플레이어';
+      document.getElementById('cardNameP2').textContent = c2.name;
+      document.getElementById('cardNameP2').className = `font-jua text-lg ${c2.textColor} leading-none`;
+      document.getElementById('barP2').className = `${c2.badgeColor} h-full transition-all duration-500`;
+    }
+
+    /**
+     * 6. 42칸 보드판 렌더링 (사진과 동일한 S자 6행 x 7열 배치)
+     */
+    function buildBoard() {
+      const grid = document.getElementById('boardGrid');
+      grid.innerHTML = '';
+
+      for (let visualRow = 0; visualRow < 6; visualRow++) {
+        const logicalRow = 5 - visualRow;
+        const rowNumbers = [];
+
+        for (let col = 0; col < 7; col++) {
+          let num;
+          if (logicalRow % 2 === 0) {
+            num = logicalRow * 7 + col + 1;
+          } else {
+            num = logicalRow * 7 + (7 - col);
+          }
+          rowNumbers.push(num);
+        }
+
+        rowNumbers.forEach((num) => {
+          const ev = BOARD_EVENTS[num];
+          const colorClass = getTileColorClass(num);
+          const tile = document.createElement('div');
+          tile.id = `tile-${num}`;
+
+          let cornerClass = 'rounded-xl sm:rounded-2xl';
+          if (num === 1) cornerClass = 'rounded-l-full rounded-r-xl';
+          if (num === 42) cornerClass = 'rounded-l-full rounded-r-xl';
+          if (num === 7 || num === 21 || num === 35) cornerClass = 'rounded-r-full rounded-l-xl';
+          if (num === 14 || num === 28) cornerClass = 'rounded-l-full rounded-r-xl';
+
+          tile.className = `board-tile ${colorClass} ${cornerClass} aspect-square sm:aspect-[1.08/1] p-1 sm:p-1.5 flex flex-col justify-between cursor-pointer overflow-hidden border-2`;
+          tile.onclick = () => inspectTile(num);
+
+          let topHtml = `
+            <div class="flex items-start justify-between w-full leading-none">
+              <span class="font-jua text-sm sm:text-lg md:text-xl text-slate-800 drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">${num}</span>
+              ${ev ? `<span class="text-xs sm:text-base">${ev.icon}</span>` : ''}
+            </div>
+          `;
+
+          let bodyHtml = '';
+          if (num === 1) {
+            bodyHtml = `<div class="font-jua text-sm sm:text-xl md:text-2xl text-center my-auto text-sky-800 drop-shadow-[0_1px_0_rgba(255,255,255,0.9)]">출발!</div>`;
+          } else if (num === 42) {
+            bodyHtml = `
+              <div class="flex flex-col items-center justify-center my-auto leading-none">
+                <div class="font-jua text-sm sm:text-xl text-rose-600 drop-shadow-[0_1px_0_rgba(255,255,255,0.9)]">도착!</div>
+                <div class="text-[10px] sm:text-xs mt-0.5">💡🎉</div>
+              </div>
+            `;
+          } else if (ev) {
+            const badgeColor = ev.type === 'ladder'
+              ? 'bg-emerald-700 text-white'
+              : 'bg-rose-600 text-white';
+            const arrowText = ev.type === 'ladder' ? `🪜→${ev.to}` : `🛝→${ev.to}`;
+
+            bodyHtml = `
+              <div class="mt-auto w-full">
+                <p class="text-[8px] sm:text-[10px] leading-[1.15] font-bold text-slate-800 line-clamp-2 break-keep mb-0.5">${ev.text}</p>
+                <span class="inline-block ${badgeColor} text-[8px] sm:text-[10px] font-black px-1.5 py-0.2 rounded-full shadow-2xs">${arrowText}</span>
+              </div>
+            `;
+          } else {
+            const deco = num % 3 === 0 ? '🐾' : (num % 2 === 0 ? '🌱' : '✨');
+            bodyHtml = `<div class="text-right text-[10px] sm:text-xs opacity-60 mt-auto">${deco}</div>`;
+          }
+
+          tile.innerHTML = topHtml + bodyHtml;
+          grid.appendChild(tile);
+        });
+      }
+
+      requestAnimationFrame(() => {
+        drawConnections();
+        updateTokenPositions(false);
+      });
+    }
+
+    /**
+     * 7. 사다리 & 미끄럼틀 SVG 그래픽 그리기
+     */
+    function drawConnections() {
+      const container = document.getElementById('boardContainer');
+      const svg = document.getElementById('connectionsOverlay');
+      if (!container || !svg) return;
+
+      const cRect = container.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${cRect.width} ${cRect.height}`);
+      svg.innerHTML = '';
+
+      Object.entries(BOARD_EVENTS).forEach(([startStr, ev]) => {
+        const startNum = Number(startStr);
+        const endNum = ev.to;
+        const startEl = document.getElementById(`tile-${startNum}`);
+        const endEl = document.getElementById(`tile-${endNum}`);
+        if (!startEl || !endEl) return;
+
+        const sRect = startEl.getBoundingClientRect();
+        const eRect = endEl.getBoundingClientRect();
+
+        const x1 = sRect.left - cRect.left + sRect.width / 2;
+        const y1 = sRect.top - cRect.top + sRect.height / 2;
+        const x2 = eRect.left - cRect.left + eRect.width / 2;
+        const y2 = eRect.top - cRect.top + eRect.height / 2;
+
+        if (ev.type === 'ladder') {
+          drawLadderSvg(svg, x1, y1, x2, y2);
+        } else {
+          drawSlideSvg(svg, x1, y1, x2, y2);
+        }
+      });
+    }
+
+    function drawLadderSvg(svg, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len === 0) return;
+
+      const nx = (-dy / len) * 6;
+      const ny = (dx / len) * 6;
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('opacity', '0.88');
+
+      const rail1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      rail1.setAttribute('x1', x1 + nx);
+      rail1.setAttribute('y1', y1 + ny);
+      rail1.setAttribute('x2', x2 + nx);
+      rail1.setAttribute('y2', y2 + ny);
+      rail1.setAttribute('stroke', '#78350F');
+      rail1.setAttribute('stroke-width', '3.5');
+      rail1.setAttribute('stroke-linecap', 'round');
+
+      const rail2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      rail2.setAttribute('x1', x1 - nx);
+      rail2.setAttribute('y1', y1 - ny);
+      rail2.setAttribute('x2', x2 - nx);
+      rail2.setAttribute('y2', y2 - ny);
+      rail2.setAttribute('stroke', '#78350F');
+      rail2.setAttribute('stroke-width', '3.5');
+      rail2.setAttribute('stroke-linecap', 'round');
+
+      g.appendChild(rail1);
+      g.appendChild(rail2);
+
+      const steps = Math.max(3, Math.floor(len / 18));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const rx = x1 + dx * t;
+        const ry = y1 + dy * t;
+        const rung = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        rung.setAttribute('x1', rx + nx);
+        rung.setAttribute('y1', ry + ny);
+        rung.setAttribute('x2', rx - nx);
+        rung.setAttribute('y2', ry - ny);
+        rung.setAttribute('stroke', '#FDE68A');
+        rung.setAttribute('stroke-width', '2.5');
+        g.appendChild(rung);
+      }
+
+      svg.appendChild(g);
+    }
+
+    function drawSlideSvg(svg, x1, y1, x2, y2) {
+      const midX = (x1 + x2) / 2 + (x2 > x1 ? -18 : 18);
+      const midY = (y1 + y2) / 2;
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('opacity', '0.88');
+
+      const outerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      outerPath.setAttribute('d', `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`);
+      outerPath.setAttribute('fill', 'none');
+      outerPath.setAttribute('stroke', '#E11D48');
+      outerPath.setAttribute('stroke-width', '11');
+      outerPath.setAttribute('stroke-linecap', 'round');
+
+      const innerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      innerPath.setAttribute('d', `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`);
+      innerPath.setAttribute('fill', 'none');
+      innerPath.setAttribute('stroke', '#FECDD3');
+      innerPath.setAttribute('stroke-width', '6');
+      innerPath.setAttribute('stroke-linecap', 'round');
+
+      g.appendChild(outerPath);
+      g.appendChild(innerPath);
+      svg.appendChild(g);
+    }
+
+    /**
+     * 8. 말(Token) 위치 업데이트
+     */
+    function updateTokenPositions(animateHop = true) {
+      const container = document.getElementById('boardContainer');
+      if (!container) return;
+      const cRect = container.getBoundingClientRect();
+
+      [1, 2].forEach((player) => {
+        const pos = state.positions[player];
+        const tileEl = document.getElementById(`tile-${pos}`);
+        const tokenEl = document.getElementById(`tokenP${player}`);
+        if (!tileEl || !tokenEl) return;
+
+        const tRect = tileEl.getBoundingClientRect();
+        const sameTile = state.positions[1] === state.positions[2];
+        const offsetX = sameTile ? (player === 1 ? -12 : 12) : 0;
+
+        const left = tRect.left - cRect.left + tRect.width / 2 - 25 + offsetX;
+        const top = tRect.top - cRect.top + tRect.height / 2 - 28;
+
+        tokenEl.style.left = `${left}px`;
+        tokenEl.style.top = `${top}px`;
+
+        if (animateHop) {
+          tokenEl.classList.remove('token-hop');
+          void tokenEl.offsetWidth;
+          tokenEl.classList.add('token-hop');
+        }
+      });
+
+      document.getElementById('posTextP1').textContent = state.positions[1];
+      document.getElementById('posTextP2').textContent = state.positions[2];
+      document.getElementById('barP1').style.width = `${(state.positions[1] / 42) * 100}%`;
+      document.getElementById('barP2').style.width = `${(state.positions[2] / 42) * 100}%`;
+    }
+
+    /**
+     * 9. 주사위 눈 SVG 렌더링
+     */
+    function renderDiceFace(num) {
+      const svg = document.getElementById('diceSvg');
+      const dots = {
+        1: [[50, 50, '#E11D48', 12]],
+        2: [[30, 30, '#1E293B', 9], [70, 70, '#1E293B', 9]],
+        3: [[28, 28, '#1E293B', 8.5], [50, 50, '#1E293B', 8.5], [72, 72, '#1E293B', 8.5]],
+        4: [[30, 30, '#E11D48', 8.5], [70, 30, '#E11D48', 8.5], [30, 70, '#E11D48', 8.5], [70, 70, '#E11D48', 8.5]],
+        5: [[28, 28, '#1E293B', 8], [72, 28, '#1E293B', 8], [50, 50, '#1E293B', 8], [28, 72, '#1E293B', 8], [72, 72, '#1E293B', 8]],
+        6: [[30, 25, '#059669', 8], [70, 25, '#059669', 8], [30, 50, '#059669', 8], [70, 50, '#059669', 8], [30, 75, '#059669', 8], [70, 75, '#059669', 8]]
+      };
+
+      svg.innerHTML = (dots[num] || dots[1])
+        .map(([cx, cy, color, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" />`)
+        .join('');
+    }
+
+    /**
+     * 10. 주사위 굴리기 및 한 칸씩 이동 로직
+     */
+    function handleRollClick() {
+      if (state.isMoving || state.gameOver) return;
+      if (state.vsComputer && state.currentPlayer === 2) return;
+      rollDice();
+    }
+
+    async function rollDice() {
+      state.isMoving = true;
+      document.getElementById('rollBtn').disabled = true;
+
+      const diceBox = document.getElementById('diceBox');
+      diceBox.classList.add('dice-rolling');
+
+      let finalRoll = 1;
+      for (let i = 0; i < 9; i++) {
+        finalRoll = Math.floor(Math.random() * 6) + 1;
+        renderDiceFace(finalRoll);
+        playSound('dice');
+        await sleep(65);
+      }
+      diceBox.classList.remove('dice-rolling');
+
+      const player = state.currentPlayer;
+      const char = CHARACTERS[state.selectedChars[player]];
+      addLog(`🎲 <b>${char.name}</b>가 주사위 <b>${finalRoll}</b>을(를) 굴렸어요!`);
+
+      for (let step = 0; step < finalRoll; step++) {
+        if (state.positions[player] < 42) {
+          state.positions[player]++;
+          updateTokenPositions(true);
+          playSound('step');
+          await sleep(230);
+        }
+      }
+
+      const landedTile = state.positions[player];
+
+      if (landedTile >= 42) {
+        handleVictory(player);
+        return;
+      }
+
+      const event = BOARD_EVENTS[landedTile];
+      if (event) {
+        await sleep(240);
+        openEventModal(player, landedTile, event);
+      } else {
+        finishTurn();
+      }
+    }
+
+    /**
+     * 11. 사다리 / 미끄럼틀 이벤트 모달 열기 및 연쇄 이동 처리 (8 -> 19 -> 24 대응)
+     */
+    function openEventModal(player, tileNum, event) {
+      state.pendingEvent = { player, tileNum, event };
+
+      const isLadder = event.type === 'ladder';
+      const char = CHARACTERS[state.selectedChars[player]];
+
+      const card = document.getElementById('eventModalCard');
+      card.className = `modal-pop bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border-4 ${isLadder ? 'border-emerald-400' : 'border-rose-400'} text-center relative`;
+
+      const badge = document.getElementById('eventBadge');
+      badge.className = `inline-block px-4 py-1 rounded-full font-jua text-sm mb-3 ${isLadder ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      badge.textContent = isLadder ? '🪜 에너지 절약 실천! (사다리 UP)' : '🛝 에너지 낭비 주의! (미끄럼틀 DOWN)';
+
+      document.getElementById('eventCharAvatar').innerHTML = getCharacterSvg(char.id, false);
+      document.getElementById('eventEmoji').textContent = event.icon;
+      document.getElementById('eventTileHeader').textContent = `${tileNum}번 칸에 적힌 에너지 이야기`;
+      document.getElementById('eventText').textContent = `"${event.text}"`;
+
+      const speechEl = document.getElementById('eventSpeech');
+      if (isLadder) {
+        speechEl.className = 'text-sm font-bold text-emerald-700 mb-4';
+        speechEl.textContent = char.ladderQuote(event.to);
+      } else {
+        speechEl.className = 'text-sm font-bold text-rose-600 mb-4';
+        speechEl.textContent = char.slideQuote(event.to);
+      }
+
+      const btn = document.getElementById('eventConfirmBtn');
+      btn.className = `w-full py-3.5 rounded-2xl ${isLadder ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-rose-500 hover:bg-rose-600'} text-white font-jua text-xl shadow-lg transition transform active:scale-95`;
+      btn.textContent = isLadder
+        ? `사다리 타고 ${event.to}번 칸으로 올라가기! 🚀`
+        : `미끄럼틀 타고 ${event.to}번 칸으로 내려가기... 🛝`;
+
+      document.getElementById('eventModal').classList.remove('hidden');
+
+      if (state.vsComputer && player === 2) {
+        setTimeout(() => {
+          if (state.pendingEvent) confirmEventMove();
+        }, 1700);
+      }
+    }
+
+    async function confirmEventMove() {
+      if (!state.pendingEvent) return;
+      const { player, event } = state.pendingEvent;
+      state.pendingEvent = null;
+
+      document.getElementById('eventModal').classList.add('hidden');
+
+      const char = CHARACTERS[state.selectedChars[player]];
+      if (event.type === 'ladder') {
+        playSound('ladder');
+        addLog(`🪜 <b>${char.name}</b>: "${event.text}" → <b>${event.to}번 칸</b>으로 점프!`, 'emerald');
+      } else {
+        playSound('slide');
+        addLog(`🛝 <b>${char.name}</b>: "${event.text}" → <b>${event.to}번 칸</b>으로 미끄러짐!`, 'rose');
+      }
+
+      state.positions[player] = event.to;
+      updateTokenPositions(true);
+
+      await sleep(420);
+
+      // 도착한 칸에 또 사다리/미끄럼틀이 연결되어 있는 경우 (예: 8 -> 19 -> 24) 연쇄 발동
+      const chainedEvent = BOARD_EVENTS[event.to];
+      if (chainedEvent) {
+        openEventModal(player, event.to, chainedEvent);
+      } else {
+        finishTurn();
+      }
+    }
+
+    /**
+     * 12. 턴 종료 및 UI 갱신
+     */
+    function finishTurn() {
+      state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+      state.isMoving = false;
+      updateTurnUI();
+
+      if (state.vsComputer && state.currentPlayer === 2 && !state.gameOver) {
+        document.getElementById('rollBtn').disabled = true;
+        setTimeout(() => {
+          if (!state.gameOver && state.currentPlayer === 2) rollDice();
+        }, 900);
+      } else {
+        document.getElementById('rollBtn').disabled = false;
+      }
+    }
+
+    function updateTurnUI() {
+      const isP1 = state.currentPlayer === 1;
+      const c1 = CHARACTERS[state.selectedChars[1] || 'chiikawa'];
+      const c2 = CHARACTERS[state.selectedChars[2] || 'kurimanju'];
+
+      const cardP1 = document.getElementById('cardP1');
+      const cardP2 = document.getElementById('cardP2');
+      const badgeP1 = document.getElementById('turnBadgeP1');
+      const badgeP2 = document.getElementById('turnBadgeP2');
+      const prompt = document.getElementById('turnPrompt');
+
+      badgeP1.className = `absolute top-2 right-2 ${c1.badgeColor} text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse`;
+      badgeP2.className = `absolute top-2 right-2 ${c2.badgeColor} text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse`;
+
+      if (isP1) {
+        cardP1.className = `bg-white rounded-3xl p-3 border-4 ${c1.borderColor} shadow-lg transition-all relative overflow-hidden scale-[1.02]`;
+        cardP2.className = `bg-white/75 rounded-3xl p-3 border-4 border-transparent shadow-sm transition-all relative overflow-hidden opacity-85`;
+        badgeP1.classList.remove('hidden');
+        badgeP2.classList.add('hidden');
+        prompt.innerHTML = `<span class="${c1.textColor}">${c1.name}</span>가 주사위를 굴릴 차례예요!`;
+      } else {
+        cardP2.className = `bg-white rounded-3xl p-3 border-4 ${c2.borderColor} shadow-lg transition-all relative overflow-hidden scale-[1.02]`;
+        cardP1.className = `bg-white/75 rounded-3xl p-3 border-4 border-transparent shadow-sm transition-all relative overflow-hidden opacity-85`;
+        badgeP2.classList.remove('hidden');
+        badgeP1.classList.add('hidden');
+        prompt.innerHTML = state.vsComputer
+          ? `<span class="${c2.textColor}">${c2.name}(컴퓨터)</span>가 주사위를 굴리고 있어요...`
+          : `<span class="${c2.textColor}">${c2.name}</span>가 주사위를 굴릴 차례예요!`;
+      }
+    }
+
+    /**
+     * 13. 우승 처리
+     */
+    function handleVictory(player) {
+      state.gameOver = true;
+      state.isMoving = false;
+      playSound('win');
+      launchConfetti();
+
+      const char = CHARACTERS[state.selectedChars[player]];
+      addLog(`🏆 <b>${char.name}</b>가 42번 도착 칸에 먼저 도달하여 우승했습니다!`, 'amber');
+
+      document.getElementById('winTitle').textContent = `${char.name} 우승! 🎉`;
+      document.getElementById('winAvatar').innerHTML = getCharacterSvg(char.id, false);
+      document.getElementById('winDesc').textContent = char.winQuote;
+
+      document.getElementById('winModal').classList.remove('hidden');
+    }
+
+    function launchConfetti() {
+      const colors = ['#F43F5E', '#F59E0B', '#10B981', '#3B82F6', '#EC4899'];
+      for (let i = 0; i < 65; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti rounded-sm';
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.animationDuration = `${2.2 + Math.random() * 2}s`;
+        el.style.animationDelay = `${Math.random() * 0.6}s`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+    }
+
+    /**
+     * 14. 보조 기능
+     */
+    function inspectTile(num) {
+      const ev = BOARD_EVENTS[num];
+      if (num === 1) {
+        addLog(`🚩 <b>1번 [출발]</b>: 에너지 이용 놀이판의 시작점이에요!`);
+      } else if (num === 42) {
+        addLog(`🏁 <b>42번 [도착]</b>: 여기에 먼저 도착하면 승리해요!`);
+      } else if (ev) {
+        const tag = ev.type === 'ladder' ? `🪜 사다리 (→ ${ev.to}번)` : `🛝 미끄럼틀 (→ ${ev.to}번)`;
+        addLog(`🔎 <b>${num}번 칸</b> [${tag}]: "${ev.text}"`, ev.type === 'ladder' ? 'emerald' : 'rose');
+      } else {
+        addLog(`🔎 <b>${num}번 칸</b>: 안전한 일반 칸이에요.`);
+      }
+    }
+
+    function addLog(html, tone = 'slate') {
+      const logBox = document.getElementById('gameLog');
+      const item = document.createElement('div');
+      const bgMap = {
+        slate: 'bg-slate-50 text-slate-700',
+        emerald: 'bg-emerald-50 text-emerald-900 border border-emerald-200',
+        rose: 'bg-rose-50 text-rose-900 border border-rose-200',
+        amber: 'bg-amber-100 text-amber-950 border border-amber-300'
+      };
+      item.className = `p-2 rounded-xl ${bgMap[tone] || bgMap.slate} leading-snug`;
+      item.innerHTML = html;
+      logBox.prepend(item);
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function openHelpModal() {
+      const ladderList = document.getElementById('helpLadderList');
+      const slideList = document.getElementById('helpSlideList');
+      ladderList.innerHTML = '';
+      slideList.innerHTML = '';
+
+      Object.entries(BOARD_EVENTS).forEach(([num, ev]) => {
+        const li = document.createElement('li');
+        if (ev.type === 'ladder') {
+          li.className = 'p-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2';
+          li.innerHTML = `<span>${ev.icon} <b>${num}번 칸:</b> ${ev.text}</span><span class="font-bold text-emerald-700 whitespace-nowrap">→ ${ev.to}번 UP</span>`;
+          ladderList.appendChild(li);
+        } else {
+          li.className = 'p-2 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2';
+          li.innerHTML = `<span>${ev.icon} <b>${num}번 칸:</b> ${ev.text}</span><span class="font-bold text-rose-600 whitespace-nowrap">→ ${ev.to}번 DOWN</span>`;
+          slideList.appendChild(li);
+        }
+      });
+
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /**
+     * 15. 하늘에서 랜덤으로 치이카와 친구들이 계속 떨어지는 효과
+     */
+    function startFallingFriends() {
+      const skyLayer = document.getElementById('fallingSkyLayer');
+      if (!skyLayer) return;
+
+      const charIds = Object.keys(CHARACTERS);
+
+      function spawnFriend() {
+        // 화면에 너무 많이 쌓이지 않도록 제한
+        if (skyLayer.childElementCount > 24) return;
+
+        const randomId = charIds[Math.floor(Math.random() * charIds.length)];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'falling-friend';
+
+        const size = 34 + Math.floor(Math.random() * 24); // 34px ~ 58px 랜덤 크기
+        const leftVw = Math.random() * 96; // 0 ~ 96vw 랜덤 가로 위치
+        const duration = 7 + Math.random() * 6; // 7초 ~ 13초 동안 부드럽게 낙하
+        const swayPx = (Math.random() - 0.5) * 90; // 좌우 흔들림 폭
+
+        wrapper.style.width = `${size}px`;
+        wrapper.style.height = `${size}px`;
+        wrapper.style.left = `${leftVw}vw`;
+        wrapper.style.animationDuration = `${duration}s`;
+        wrapper.style.setProperty('--sway', `${swayPx}px`);
+        wrapper.innerHTML = getCharacterSvg(randomId, false);
+
+        skyLayer.appendChild(wrapper);
+        setTimeout(() => {
+          wrapper.remove();
+        }, duration * 1000 + 200);
+      }
+
+      // 처음 시작 시 몇 명 미리 배치
+      for (let i = 0; i < 6; i++) {
+        setTimeout(spawnFriend, i * 450);
+      }
+
+      // 이후 1.1초마다 계속 새로운 친구가 하늘에서 떨어짐
+      setInterval(spawnFriend, 1100);
+    }
+
+    // 초기화
+    window.addEventListener('load', () => {
+      document.getElementById('headerIconBox').innerHTML = getCharacterSvg('kurimanju', false);
+      buildBoard();
+      renderDiceFace(1);
+      startFallingFriends();
+      openSetupModal();
+    });
+
+    window.addEventListener('resize', () => {
+      drawConnections();
+      updateTokenPositions(false);
+    });
+  </script>
+</body>
+</html>
