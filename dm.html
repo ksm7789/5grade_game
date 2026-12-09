@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>에너지 이용 놀이판 - 1~5인용 보드게임</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua (귀엽고 읽기 쉬운 초등학생용 한글 폰트) & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js (효과음 생성용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(153, 27, 27, 0.35) 0%, transparent 48%),
+        radial-gradient(circle at 82% 85%, rgba(6, 95, 70, 0.35) 0%, transparent 52%),
+        repeating-linear-gradient(
+          -45deg,
+          #0f172a 0px,
+          #0f172a 24px,
+          #162036 24px,
+          #162036 48px,
+          #241722 48px,
+          #241722 72px,
+          #102622 72px,
+          #102622 96px
+        );
+      user-select: none;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 크리스마스 전구 반짝임 애니메이션 */
+    @keyframes bulbTwinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .xmas-bulb {
+      animation: bulbTwinkle 1.6s infinite ease-in-out;
+    }
+
+    /* 크리스마스 눈 내리는 효과 */
+    @keyframes snowfall {
+      0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0.95; }
+      50% { transform: translateY(450px) translateX(22px) rotate(180deg); opacity: 0.9; }
+      100% { transform: translateY(960px) translateX(-16px) rotate(360deg); opacity: 0.25; }
+    }
+    .snowflake {
+      position: absolute;
+      top: -24px;
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 1), 0 2px 4px rgba(15, 23, 42, 0.5);
+      pointer-events: none;
+      animation: snowfall linear infinite;
+      z-index: 15;
+    }
+
+    /* 크리스마스 산타 마을 밤하늘 & 설원 보드판 컨테이너 (다크 야경 모드) */
+    .trail-board-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1000 / 880;
+      min-height: 540px;
+      background:
+        radial-gradient(circle at 86% 12%, rgba(254, 240, 138, 0.28) 0%, transparent 30%),
+        radial-gradient(circle at 25% 22%, rgba(16, 185, 129, 0.18) 0%, transparent 45%),
+        linear-gradient(180deg, #070b19 0%, #111936 34%, #102a22 68%, #18253d 100%);
+      border-radius: 2rem;
+      overflow: hidden;
+      box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.65), 0 12px 28px -5px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (max-width: 640px) {
+      .trail-board-container {
+        aspect-ratio: 1000 / 1080;
+        min-height: 520px;
+      }
+    }
+
+    /* 둥근 징검다리(캡슐/원형) 타일 스타일 */
+    .stone-tile {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, z-index 0s;
+      cursor: pointer;
+    }
+
+    .stone-tile:hover {
+      transform: translate(-50%, -50%) scale(1.18);
+      z-index: 40 !important;
+      box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.28);
+    }
+
+    /* 주사위 굴리기 애니메이션 */
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-18deg) scale(1.1); }
+      40% { transform: rotate(18deg) scale(1.15); }
+      60% { transform: rotate(-14deg) scale(1.1); }
+      80% { transform: rotate(14deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .animate-dice {
+      animation: diceShake 0.45s ease-in-out infinite;
+    }
+
+    /* 말 튕기기 애니메이션 */
+    @keyframes tokenBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-7px) scale(1.18); }
+    }
+
+    .token-active {
+      animation: tokenBounce 0.85s infinite ease-in-out;
+      box-shadow: 0 0 0 3px #ffffff, 0 4px 12px rgba(0, 0, 0, 0.4);
+      z-index: 35;
+    }
+
+    /* 3D 입체 크리스마스 산타 레드 버튼 스타일 */
+    .btn-3d {
+      transition: all 0.12s ease;
+      box-shadow: 0 6px 0 #991b1b, 0 10px 15px -3px rgba(153, 27, 27, 0.28);
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #991b1b, 0 14px 20px -3px rgba(153, 27, 27, 0.32);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #991b1b, 0 4px 6px -1px rgba(153, 27, 27, 0.25);
+    }
+    .btn-3d:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: 0 3px 0 #9ca3af;
+      transform: translateY(3px);
+    }
+
+    /* 커스텀 스크롤바 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col relative overflow-x-hidden">
+
+  <!-- 화면 전체 배경 눈송이 레이어 -->
+  <div id="globalSnowLayer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- 상단 크리스마스 헤더 + 반짝이는 전구 가랜드 -->
+  <header class="bg-gradient-to-r from-slate-950 via-red-950 to-emerald-950 text-white shadow-2xl px-4 py-3 sticky top-0 z-30 border-b-2 border-amber-400/60 relative">
+    <!-- 전구 가랜드 장식 -->
+    <div class="absolute -bottom-2.5 left-0 right-0 flex justify-around pointer-events-none px-2">
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_8px_#fde047]" style="animation-delay: 0s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185]" style="animation-delay: 0.3s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7]" style="animation-delay: 0.6s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-sky-300 shadow-[0_0_8px_#7dd3fc]" style="animation-delay: 0.9s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_8px_#fde047]" style="animation-delay: 1.2s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185]" style="animation-delay: 0.4s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7]" style="animation-delay: 0.8s"></span>
+      <span class="xmas-bulb w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_8px_#fde047]" style="animation-delay: 1.1s"></span>
+    </div>
+
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl drop-shadow">🎄</span>
+        <div>
+          <h1 class="font-jua text-xl sm:text-2xl tracking-wide leading-tight text-amber-200 drop-shadow">에너지 이용 놀이판 · 크리스마스 에디션</h1>
+          <p class="text-xs text-red-100 hidden sm:block">사다리(절약)는 올라가고, 미끄럼틀(낭비)은 내려가요! (1~8인용 · 42번 도착 승리)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="downloadGameHtml()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-sm font-extrabold flex items-center gap-1.5 shadow transition border border-emerald-300/60" title="현재 게임을 HTML 파일로 다운로드">
+          <span>📥</span>
+          <span>HTML 저장</span>
+        </button>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition" title="효과음 켜기/끄기">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundText">소리 켜짐</span>
+        </button>
+        <button onclick="openSetupModal()" class="bg-amber-300 hover:bg-amber-200 text-red-950 px-3.5 py-1.5 rounded-xl text-sm font-extrabold shadow transition flex items-center gap-1 border border-white/60">
+          <span>🎁</span>
+          <span>인원 설정 / 새 게임</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 게임 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start relative z-10">
+
+    <!-- 왼쪽: 크리스마스 설원 42칸 보드판 영역 (8컬럼) -->
+    <section class="lg:col-span-8 bg-slate-900/90 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-amber-400/50 p-3 sm:p-4 relative">
+      <!-- 구불구불 곡선형 크리스마스 보드판 -->
+      <div id="trailBoard" class="trail-board-container border-2 border-amber-400/40">
+        <!-- 보드판 내부 눈송이 레이어 -->
+        <div id="snowLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+        <!-- 배경 크리스마스 밤하늘/설원/달/트리/산타썰매 장식 SVG -->
+        <svg id="boardBgDecor" viewBox="0 0 1000 880" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+          <!-- 상단 크리스마스 전구 줄 -->
+          <path d="M 0 18 Q 250 52, 500 18 T 1000 18" fill="none" stroke="#fef08a" stroke-width="2.5" opacity="0.65" />
+          <circle cx="125" cy="34" r="6" fill="#ef4444" />
+          <circle cx="250" cy="35" r="6" fill="#fde047" />
+          <circle cx="375" cy="24" r="6" fill="#10b981" />
+          <circle cx="500" cy="18" r="6" fill="#38bdf8" />
+          <circle cx="625" cy="24" r="6" fill="#ef4444" />
+          <circle cx="750" cy="35" r="6" fill="#fde047" />
+          <circle cx="875" cy="34" r="6" fill="#10b981" />
+
+          <!-- 반짝이는 밤하늘 별들 -->
+          <circle cx="95" cy="85" r="3.5" fill="#fef08a" opacity="0.95" />
+          <circle cx="210" cy="65" r="3" fill="#ffffff" opacity="0.9" />
+          <circle cx="340" cy="95" r="4" fill="#fde047" opacity="0.95" />
+          <circle cx="480" cy="60" r="3" fill="#ffffff" opacity="0.85" />
+          <circle cx="630" cy="85" r="3.5" fill="#fef08a" opacity="0.95" />
+          <circle cx="760" cy="65" r="3" fill="#ffffff" opacity="0.9" />
+
+          <!-- 환한 보름달 & 산타 썰매 실루엣 -->
+          <circle cx="895" cy="95" r="54" fill="#fef08a" opacity="0.85" />
+          <circle cx="880" cy="86" r="46" fill="#fef9c3" opacity="0.7" />
+          <text x="842" y="108" font-size="34">🦌🛷🎅</text>
+
+          <!-- 어두운 밤 눈 언덕 실루엣 -->
+          <ellipse cx="500" cy="865" rx="600" ry="175" fill="#1e293b" opacity="0.85" />
+          <ellipse cx="200" cy="660" rx="380" ry="155" fill="#0f172a" opacity="0.78" />
+          <ellipse cx="800" cy="540" rx="390" ry="160" fill="#172554" opacity="0.65" />
+
+          <!-- 왼쪽 대형 장식 크리스마스 트리 -->
+          <rect x="92" y="760" width="24" height="36" rx="4" fill="#78350f" opacity="0.85" />
+          <polygon points="34,762 104,645 174,762" fill="#15803d" opacity="0.85" />
+          <polygon points="48,700 104,595 160,700" fill="#16a34a" opacity="0.9" />
+          <polygon points="64,640 104,550 144,640" fill="#22c55e" opacity="0.95" />
+          <text x="89" y="548" font-size="28">⭐</text>
+          <circle cx="82" cy="730" r="6" fill="#ef4444" />
+          <circle cx="126" cy="720" r="6" fill="#fde047" />
+          <circle cx="95" cy="675" r="6" fill="#38bdf8" />
+          <circle cx="118" cy="625" r="5.5" fill="#f43f5e" />
+
+          <!-- 오른쪽 대형 장식 크리스마스 트리 -->
+          <rect x="884" y="745" width="24" height="36" rx="4" fill="#78350f" opacity="0.85" />
+          <polygon points="826,748 896,630 966,748" fill="#15803d" opacity="0.85" />
+          <polygon points="840,685 896,580 952,685" fill="#16a34a" opacity="0.9" />
+          <polygon points="856,625 896,535 936,625" fill="#22c55e" opacity="0.95" />
+          <text x="881" y="533" font-size="28">⭐</text>
+          <circle cx="872" cy="715" r="6" fill="#fde047" />
+          <circle cx="918" cy="705" r="6" fill="#ef4444" />
+          <circle cx="888" cy="655" r="6" fill="#38bdf8" />
+          <circle cx="910" cy="605" r="5.5" fill="#fde047" />
+
+          <!-- 중앙 눈사람 & 선물 상자 장식 -->
+          <text x="475" y="838" font-size="38" opacity="0.85">⛄🎁🎄🎁</text>
+
+          <!-- 징검다리 연결 산책로 곡선 (다크 골드 & 루비 리본 길) -->
+          <path id="trailRoadShadow" fill="none" stroke="rgba(15, 23, 42, 0.92)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="trailRoadCore" fill="none" stroke="rgba(251, 191, 36, 0.35)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 14" />
+        </svg>
+
+        <!-- 사다리 & 미끄럼틀 곡선 연결 오버레이 SVG -->
+        <svg id="boardSvgOverlay" viewBox="0 0 1000 880" class="absolute inset-0 w-full h-full pointer-events-none z-10" preserveAspectRatio="none"></svg>
+
+        <!-- 42개 둥근 징검다리 타일 레이어 -->
+        <div id="boardTilesLayer" class="absolute inset-0 z-20"></div>
+      </div>
+
+      <!-- 하단 안내 및 칸 내용 미리보기 박스 -->
+      <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 bg-slate-950/75 px-3 py-2 rounded-2xl border border-slate-800">
+        <div class="flex flex-wrap items-center gap-2 font-bold">
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> 사다리(상승)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> 미끄럼틀(하강)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> 에너지 구역</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> 선물 상자</span>
+        </div>
+        <div id="tileInspector" class="text-slate-300 truncate max-w-full sm:max-w-[56%]">
+          💡 보드판 칸에 마우스를 올리거나 누르면 상세 설명이 보입니다!
+        </div>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 주사위 컨트롤, 플레이어 현황, 로그 패널 (4컬럼) -->
+    <aside class="lg:col-span-4 space-y-4">
+      <div class="bg-slate-900/90 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-red-500/50 p-4 text-center">
+        <!-- 현재 차례 표시 -->
+        <div class="inline-flex items-center gap-2 bg-slate-950/90 px-3.5 py-1.5 rounded-full border border-amber-400/50 mb-1">
+          <span id="currentPlayerDot" class="w-5 h-5 rounded-full inline-flex items-center justify-center text-xs border border-white shadow bg-red-600">🎅</span>
+          <span id="currentPlayerName" class="font-jua text-base sm:text-lg text-amber-200">1번 산타</span>
+          <span class="text-xs text-slate-400 font-bold">차례</span>
+        </div>
+
+        <!-- 주사위 디스플레이 (1개: 일반 1~6 주사위) -->
+        <div class="my-2 flex flex-col items-center justify-center">
+          <div id="diceBox" onclick="handleRollDice()" class="cursor-pointer w-full max-w-[240px] py-3 px-4 bg-slate-950/95 rounded-3xl shadow-xl border-4 border-red-500/80 flex flex-col items-center justify-center relative transition-transform hover:scale-105">
+            <span class="text-[11px] font-bold text-amber-300 tracking-wider uppercase">🎄 일반 주사위 (1~6)</span>
+            <div class="flex items-center justify-center my-2">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-red-950/80 border-2 border-red-500/70 flex items-center justify-center shadow-inner">
+                <span id="diceFace1" class="text-5xl sm:text-6xl text-red-200 leading-none">🎲</span>
+              </div>
+            </div>
+            <span id="diceSubLabel" class="text-xs text-slate-300 font-extrabold">눌러서 주사위 굴리기!</span>
+          </div>
+        </div>
+
+        <!-- 주사위 굴리기 메인 버튼 -->
+        <button id="rollDiceBtn" onclick="handleRollDice()" class="btn-3d mt-3 w-full bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white font-jua text-2xl sm:text-3xl py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 border-2 border-amber-400/80">
+          <span>🎅</span>
+          <span>주사위 굴리기!</span>
+        </button>
+
+        <!-- 현재 차례 플레이어의 보유 아이템 슬롯 영역 -->
+        <div class="mt-3 bg-slate-900/90 rounded-2xl p-2.5 border border-slate-700 text-left">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1">
+              <span>🎁</span>
+              <span>산타 선물 주머니 (주사위 굴리기 전 클릭하여 사용)</span>
+            </span>
+            <span id="activeBuffBadge" class="hidden text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full animate-pulse"></span>
+          </div>
+          <div id="currentInventoryBox" class="flex flex-wrap gap-1.5 min-h-[38px] items-center">
+            <span class="text-xs text-slate-400 px-1">보유한 선물이 없습니다. 🎁 칸에 도착해 보세요!</span>
+          </div>
+        </div>
+
+        <!-- 실시간 상태 안내 메시지 -->
+        <div id="statusBanner" class="mt-2.5 bg-slate-950/85 backdrop-blur-sm rounded-2xl px-3 py-2.5 text-sm font-bold text-slate-200 border border-slate-700 min-h-[46px] flex items-center justify-center">
+          주사위를 굴려주세요! 🎄
+        </div>
+      </div>
+
+      <!-- 플레이어 현황판 (최대 8명 - 다크 모드) -->
+      <div class="bg-slate-900/90 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-emerald-500/40 p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="font-jua text-lg text-slate-100 flex items-center gap-1.5">
+            <span>🦌</span>
+            <span>참가자 현황 (<span id="playerCountBadge">5</span>명)</span>
+          </h2>
+          <span class="text-xs font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-lg border border-amber-500/40">목표: 42번 도착 🏆</span>
+        </div>
+        <div id="playerList" class="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scroll">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 게임 진행 기록 (로그 - 다크 모드) -->
+      <div class="bg-slate-900/90 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-slate-700/80 p-4 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-jua text-lg text-slate-100 flex items-center gap-1.5">
+            <span>📜</span>
+            <span>크리스마스 모험 기록</span>
+          </h2>
+          <button onclick="clearLogs()" class="text-xs text-slate-400 hover:text-slate-200 underline">기록 지우기</button>
+        </div>
+        <div id="gameLog" class="custom-scroll h-44 overflow-y-auto space-y-1.5 text-xs sm:text-sm pr-1">
+          <div class="text-slate-400 text-center py-6">아직 주사위를 굴리지 않았습니다.</div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- 인원 및 이름 설정 모달 (시작 시 또는 설정 버튼 클릭 시) -->
+  <div id="setupModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-red-500 animate-[fadeIn_0.2s_ease-out]">
+      <div class="text-center mb-4">
+        <span class="text-4xl">🎅🎄</span>
+        <h2 class="font-jua text-2xl sm:text-3xl text-red-700 mt-1">크리스마스 에너지 놀이판 설정</h2>
+        <p class="text-sm text-slate-500 mt-1">함께할 친구 인원수(1~8명)와 캐릭터를 정해주세요!</p>
+      </div>
+
+      <!-- 인원수 선택 버튼 (1~8명) -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-600 mb-1.5">참여 인원 선택 (최대 8명)</label>
+        <div class="grid grid-cols-4 gap-2" id="countSelector">
+          <button type="button" onclick="selectPlayerCount(1)" data-count="1" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">1명</button>
+          <button type="button" onclick="selectPlayerCount(2)" data-count="2" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">2명</button>
+          <button type="button" onclick="selectPlayerCount(3)" data-count="3" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">3명</button>
+          <button type="button" onclick="selectPlayerCount(4)" data-count="4" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">4명</button>
+          <button type="button" onclick="selectPlayerCount(5)" data-count="5" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">5명</button>
+          <button type="button" onclick="selectPlayerCount(6)" data-count="6" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">6명</button>
+          <button type="button" onclick="selectPlayerCount(7)" data-count="7" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">7명</button>
+          <button type="button" onclick="selectPlayerCount(8)" data-count="8" class="count-btn py-2 rounded-xl font-jua text-base border-2 transition">8명</button>
+        </div>
+      </div>
+
+      <!-- 플레이어 이름 입력칸 -->
+      <div id="nameInputsContainer" class="space-y-2.5 mb-5 max-h-60 overflow-y-auto pr-1">
+        <!-- JS로 생성 -->
+      </div>
+
+      <button onclick="startNewGame()" class="w-full bg-gradient-to-r from-red-600 to-emerald-600 hover:from-red-500 hover:to-emerald-500 text-white font-jua text-xl py-3.5 rounded-2xl shadow-lg transition transform active:scale-95 border-2 border-amber-300">
+        메리 크리스마스! 게임 시작 🛷
+      </button>
+    </div>
+  </div>
+
+  <!-- 사다리 / 미끄럼틀 / 도착 이벤트 팝업 모달 -->
+  <div id="eventModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="eventModalCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 text-center transform transition-all">
+      <div id="eventEmoji" class="text-6xl mb-2">🪜</div>
+      <div id="eventBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2">사다리 이동!</div>
+      <h3 id="eventTitle" class="font-jua text-2xl text-slate-800 mb-2">4번 → 10번 상승!</h3>
+      <p id="eventDesc" class="text-slate-600 text-sm font-medium bg-slate-50 p-3 rounded-2xl border border-slate-200 mb-5 leading-relaxed">
+        냉난방을 할 때 적정 온도를 유지해요.
+      </p>
+      <button id="eventCloseBtn" onclick="closeEventModal()" class="w-full py-3 rounded-2xl font-jua text-xl text-white shadow-md transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- 부루마불 시설 구매 / 업그레이드 선택 모달 -->
+  <div id="propertyModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-amber-400 text-center">
+      <div id="propEmoji" class="text-5xl mb-2">☀️</div>
+      <div id="propBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-amber-100 text-amber-900">친환경 에너지 시설 인수</div>
+      <h3 id="propTitle" class="font-jua text-2xl text-slate-800 mb-1">태양광 발전소 (2번 칸)</h3>
+      <p id="propSub" class="text-xs text-slate-500 mb-3">이 구역을 인수하면 다른 친구가 도착할 때 에너지 이용료를 받습니다!</p>
+      <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 mb-4 text-sm space-y-1">
+        <div class="flex justify-between font-bold text-slate-700">
+          <span>내 보유 자금:</span>
+          <span id="propMyCash" class="text-emerald-700">2,000원</span>
+        </div>
+        <div class="flex justify-between font-bold text-slate-700">
+          <span id="propCostLabel">인수 비용:</span>
+          <span id="propCost" class="text-red-600">300원</span>
+        </div>
+        <div class="flex justify-between font-bold text-slate-700">
+          <span>도착 시 통행료:</span>
+          <span id="propRent" class="text-amber-700">150원</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="declineProperty()" class="py-3 rounded-2xl font-jua text-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+          패스하기
+        </button>
+        <button type="button" id="propBuyBtn" onclick="confirmBuyProperty()" class="py-3 rounded-2xl font-jua text-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-md transition">
+          인수하기! 💸
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 에너지 절약 퀴즈 문제 모달 -->
+  <div id="quizModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-sky-500 text-center">
+      <div class="text-5xl mb-1.5">🔬🧪</div>
+      <div class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-sky-100 text-sky-900">
+        짝수 칸 과학 돌발 퀴즈! (정답 시 +300원 보너스)
+      </div>
+      <h3 id="quizQuestion" class="font-jua text-xl sm:text-2xl text-slate-800 mb-4 leading-snug break-keep">
+        질문 내용이 여기에 표시됩니다.
+      </h3>
+      <div id="quizOptions" class="space-y-2.5 text-left">
+        <!-- 보기 버튼 동적 생성 -->
+      </div>
+      <div id="quizFeedback" class="hidden mt-4 p-3 rounded-2xl text-sm font-bold"></div>
+      <button id="quizNextBtn" type="button" onclick="closeQuizModal()" class="hidden mt-4 w-full py-3 rounded-2xl font-jua text-xl text-white bg-sky-600 hover:bg-sky-500 shadow-md transition">
+        다음 차례로! ➡️
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 보드판 42칸 데이터 및 규칙 정의 (사진 속 원문 100% 반영 + 부루마불 부동산)
+     * =========================================================================
+     */
+    const TOTAL_TILES = 42;
+    const INITIAL_CASH = 2000;
+    const SALARY_BONUS = 500;
+    const WIN_CASH_GOAL = 5000;
+    const QUIZ_REWARD = 300;
+
+    // 사진 속 사다리(상승) & 미끄럼틀(하강) 원래 배치 그대로 반영
+    const SPECIAL_TILES = {
+      1:  { type: 'start',  target: 1,  icon: '🚩', short: '출발', desc: '출발! 42번 도착 칸까지 먼저 완주하면 승리합니다!' },
+      4:  { type: 'ladder', target: 10, icon: '🌡️', short: '적정온도 20℃', desc: '냉난방을 할 때 적정 온도를 유지해요.' },
+      8:  { type: 'ladder', target: 20, icon: '☀️', short: '태양 에너지', desc: '태양 에너지를 이용해요.' },
+      9:  { type: 'slide',  target: 6,  icon: '🪟', short: '창문 열고 난방', desc: '창문을 열고 난방을 해서 에너지를 낭비해요.' },
+      12: { type: 'slide',  target: 5,  icon: '🚗', short: '가까운 거리 차', desc: '가까운 거리를 자동차로 이동해요.' },
+      15: { type: 'ladder', target: 27, icon: '🚌', short: '대중교통 이용', desc: '대중교통을 이용해요.' },
+      18: { type: 'slide',  target: 11, icon: '💡', short: '불 켜고 외출', desc: '불을 켜 놓고 외출해요.' },
+      19: { type: 'ladder', target: 24, icon: '🚴', short: '가까운 곳 도보', desc: '가까운 거리는 걸어가거나 자전거를 이용해요.' },
+      22: { type: 'ladder', target: 34, icon: '🚿', short: '물 절약하기', desc: '물을 아껴 써요.' },
+      26: { type: 'slide',  target: 17, icon: '📺', short: 'TV 켜고 딴짓', desc: '텔레비전을 켜 놓고 다른 일을 해요.' },
+      30: { type: 'ladder', target: 41, icon: '♻️', short: '분리배출 실천', desc: '쓰레기를 분리배출해요.' },
+      32: { type: 'ladder', target: 38, icon: '🔌', short: '플러그 뽑기', desc: '사용하지 않는 전기 기구의 플러그를 뽑아요.' },
+      37: { type: 'slide',  target: 23, icon: '❄️', short: '냉장고 문 열림', desc: '냉장고 문을 자주 열었다 닫았다 해요.' },
+      40: { type: 'slide',  target: 31, icon: '🥤', short: '일회용품 사용', desc: '일회용품을 많이 사용해요.' },
+      42: { type: 'finish', target: 42, icon: '🏆', short: '도착!', desc: '축하합니다! 42번 도착 칸에 가장 먼저 완주했습니다!' }
+    };
+
+    // 일반/선물 칸에도 처음부터 글자가 보이도록 42칸 전체 짧은 라벨 매핑
+    const TILE_SHORT_LABELS = {
+      1: '출발', 2: '태양광 지붕', 3: '선물 상자', 4: '적정온도 20℃', 5: '스마트 계량기', 6: '눈길 쉼터',
+      7: '절약 쉼터', 8: '태양 에너지', 9: '창문 열고 난방', 10: 'LED 마을', 11: '선물 상자', 12: '가까운 거리 차',
+      13: '초록 쉼터', 14: '풍력 언덕', 15: '대중교통 이용', 16: '눈길 쉼터', 17: '지열 온천', 18: '불 켜고 외출',
+      19: '가까운 곳 도보', 20: '전기차 충전소', 21: '선물 상자', 22: '물 절약하기', 23: '수력 발전 댐', 24: '눈길 쉼터',
+      25: '에너지 쉼터', 26: 'TV 켜고 딴짓', 27: '바이오 농장', 28: '과학 퀴즈', 29: '선물 상자', 30: '분리배출 실천',
+      31: '수소 에너지', 32: '플러그 뽑기', 33: '탄소중립 숲', 34: '눈길 쉼터', 35: '계단 쉼터', 36: '과학 퀴즈',
+      37: '냉장고 문 열림', 38: '해양 파력기지', 39: '선물 상자', 40: '일회용품 사용', 41: '청정에너지 타워', 42: '도착!'
+    };
+
+    // 부루마불 부동산(친환경 에너지 시설) 칸 정의
+    const PROPERTY_TILES = {
+      2:  { name: '마을 태양광 지붕', price: 300, rent: 150, icon: '☀️' },
+      5:  { name: '스마트 계량기 센터', price: 350, rent: 180, icon: '⚡' },
+      10: { name: 'LED 조명 마을', price: 400, rent: 200, icon: '💡' },
+      14: { name: '루돌프 풍력 언덕', price: 450, rent: 230, icon: '🌬️' },
+      17: { name: '산타 지열 온천', price: 500, rent: 250, icon: '♨️' },
+      20: { name: '전기차 급속 충전소', price: 550, rent: 280, icon: '🔋' },
+      23: { name: '수력 발전 댐', price: 600, rent: 300, icon: '💧' },
+      27: { name: '친환경 바이오 농장', price: 650, rent: 330, icon: '🌾' },
+      31: { name: '수소 에너지 역', price: 700, rent: 350, icon: '🚀' },
+      33: { name: '탄소중립 숲 공원', price: 750, rent: 380, icon: '🌲' },
+      38: { name: '해양 파력 발전기지', price: 800, rent: 420, icon: '🌊' },
+      41: { name: '미래 청정에너지 타워', price: 900, rent: 500, icon: '🏰' }
+    };
+
+    // 산타 선물 상자(아이템) 칸 번호
+    const ITEM_TILES = [3, 11, 21, 29, 39];
+
+    // 전략 아이템 카탈로그
+    const ITEM_CATALOG = [
+      { id: 'boost_3', name: '루돌프 부스터', icon: '🚀', short: '+3칸', type: 'buff', badgeClass: 'bg-amber-950/90 border-amber-400 text-amber-200', desc: '주사위 눈금에 +3칸을 더해 빠르게 전진합니다!' },
+      { id: 'double_dice', name: '산타 2배 마법', icon: '✨', short: '×2배', type: 'buff', badgeClass: 'bg-emerald-950/90 border-emerald-400 text-emerald-200', desc: '이번 차례 주사위 눈금이 2배가 됩니다!' },
+      { id: 'shield', name: '절약 보호막', icon: '🛡️', short: '방어', type: 'buff', badgeClass: 'bg-sky-950/90 border-sky-400 text-sky-200', desc: '이번 차례 미끄럼틀 하강이나 남의 땅 통행료를 1회 방어합니다!' },
+      { id: 'plug_cut', name: '대기전력 차단기', icon: '🔌', short: '선두 -3칸', type: 'instant', badgeClass: 'bg-rose-950/90 border-rose-400 text-rose-200', desc: '즉시 사용: 가장 앞서가는 1등 플레이어를 3칸 뒤로 보냅니다!' }
+    ];
+
+    // 일반 칸 장식 이모지
+    const DECOR_ICONS = {
+      6: '⛄', 16: '❄️', 24: '🎄', 28: '🔬', 34: '🔔', 36: '🧪'
+    };
+
+    // 선택 가능한 30종 캐릭터 말 옵션 (크리스마스·겨울·동물·판타지 등 다양한 말)
+    const CHARACTER_OPTIONS = [
+      { icon: '🎅', label: '산타' },
+      { icon: '🤶', label: '산타할머니' },
+      { icon: '🦌', label: '루돌프' },
+      { icon: '⛄', label: '눈사람' },
+      { icon: '🐧', label: '펭귄' },
+      { icon: '🐻‍❄️', label: '북극곰' },
+      { icon: '🧸', label: '테디베어' },
+      { icon: '🧝', label: '요정' },
+      { icon: '👼', label: '천사' },
+      { icon: '🎄', label: '트리' },
+      { icon: '🦊', label: '여우' },
+      { icon: '🐼', label: '판다' },
+      { icon: '🐱', label: '고양이' },
+      { icon: '🐶', label: '강아지' },
+      { icon: '🐰', label: '토끼' },
+      { icon: '🐯', label: '호랑이' },
+      { icon: '🦁', label: '사자' },
+      { icon: '🐨', label: '코알라' },
+      { icon: '🐸', label: '개구리' },
+      { icon: '🐹', label: '햄스터' },
+      { icon: '🦄', label: '유니콘' },
+      { icon: '🐉', label: '드래곤' },
+      { icon: '🤖', label: '로봇' },
+      { icon: '👾', label: '외계인' },
+      { icon: '👻', label: '꼬마유령' },
+      { icon: '🧙', label: '마법사' },
+      { icon: '🦸', label: '히어로' },
+      { icon: '🚀', label: '로켓' },
+      { icon: '🚂', label: '기차' },
+      { icon: '👑', label: '왕관' }
+    ];
+
+    const PLAYER_THEMES = [
+      { id: 1, defaultName: '1번 산타', emoji: '🎅', bgClass: 'bg-red-600', textClass: 'text-red-600' },
+      { id: 2, defaultName: '2번 루돌프', emoji: '🦌', bgClass: 'bg-emerald-600', textClass: 'text-emerald-600' },
+      { id: 3, defaultName: '3번 눈사람', emoji: '⛄', bgClass: 'bg-sky-600', textClass: 'text-sky-600' },
+      { id: 4, defaultName: '4번 펭귄', emoji: '🐧', bgClass: 'bg-amber-500', textClass: 'text-amber-600' },
+      { id: 5, defaultName: '5번 테디베어', emoji: '🧸', bgClass: 'bg-purple-600', textClass: 'text-purple-600' },
+      { id: 6, defaultName: '6번 북극곰', emoji: '🐻‍❄️', bgClass: 'bg-pink-600', textClass: 'text-pink-600' },
+      { id: 7, defaultName: '7번 요정', emoji: '🧝', bgClass: 'bg-indigo-600', textClass: 'text-indigo-600' },
+      { id: 8, defaultName: '8번 유니콘', emoji: '🦄', bgClass: 'bg-teal-600', textClass: 'text-teal-600' }
+    ];
+
+    let tileOwnership = {};
+    let pendingPropertyAction = null;
+
+    // 짝수 칸 도착 시 출제되는 초등 과학 퀴즈 문제 은행
+    const SCIENCE_QUIZZES = [
+      {
+        q: '물이 0℃ 이하로 차가워져 얼음으로 변하는 현상을 무엇이라고 할까요?',
+        options: ['1) 응고 (얼음)', '2) 증발 (수증기)', '3) 용해 (녹음)'],
+        answer: 0,
+        explain: '액체인 물이 열을 잃고 고체인 얼음으로 변하는 현상은 "응고"라고 해요!'
+      },
+      {
+        q: '식물이 햇빛, 물, 이산화 탄소를 이용해 스스로 양분을 만드는 과정을 무엇이라고 할까요?',
+        options: ['1) 호흡 작용', '2) 광합성', '3) 증산 작용'],
+        answer: 1,
+        explain: '식물의 잎에 있는 엽록체에서 빛에너지를 이용해 양분을 만드는 과정은 "광합성"이에요!'
+      },
+      {
+        q: '자석의 N극과 N극을 서로 가까이 가져가면 어떻게 될까요?',
+        options: ['1) 서로 끌어당긴다', '2) 서로 밀어낸다', '3) 아무 변화가 없다'],
+        answer: 1,
+        explain: '자석의 같은 극(N극과 N극, S극과 S극)끼리는 서로 밀어내는 힘이 작용해요!'
+      },
+      {
+        q: '태양계에서 스스로 빛과 열을 내는 유일한 별(항성)은 무엇일까요?',
+        options: ['1) 지구', '2) 달', '3) 태양'],
+        answer: 2,
+        explain: '태양은 스스로 빛과 열을 내는 항성이고, 지구는 행성, 달은 위성이에요!'
+      },
+      {
+        q: '전구에 불이 켜지도록 전기가 흐르는 길을 연결할 때, 전기가 잘 통하는 도체는 무엇일까요?',
+        options: ['1) 구리선·알루미늄', '2) 나무젓가락', '3) 고무지우개'],
+        answer: 0,
+        explain: '구리나 알루미늄 같은 금속은 전기가 잘 통하는 도체예요!'
+      },
+      {
+        q: '겨울철 실내에서 냉난방을 할 때 가장 알맞은 적정 실내 온도는 몇 도(℃)일까요?',
+        options: ['1) 10℃', '2) 20℃', '3) 30℃'],
+        answer: 1,
+        explain: '겨울철 적정 실내 온도 20℃를 유지하면 열에너지 손실을 크게 줄일 수 있어요!'
+      },
+      {
+        q: '공기 중의 수증기가 차가운 물체 표면에 닿아 작은 물방울로 맺히는 현상은 무엇일까요?',
+        options: ['1) 응결 (이슬)', '2) 연소 (불탐)', '3) 기화 (끓음)'],
+        answer: 0,
+        explain: '기체인 수증기가 식어서 액체인 물방울로 변하는 현상을 "응결"이라고 해요!'
+      },
+      {
+        q: '소리는 무엇이 떨릴 때 생겨서 공기를 타고 우리 귀에 전달될까요?',
+        options: ['1) 그림자', '2) 물체의 진동(떨림)', '3) 자석의 힘'],
+        answer: 1,
+        explain: '북이나 현악기처럼 물체가 빠르게 떨리는 진동에 의해 소리가 만들어져요!'
+      }
+    ];
+
+    const TILE_COLORS = [
+      'bg-slate-800/95 border-red-500/80 text-slate-100',
+      'bg-slate-800/95 border-emerald-500/80 text-slate-100',
+      'bg-slate-800/95 border-amber-400/80 text-slate-100',
+      'bg-slate-900/95 border-sky-400/80 text-slate-100'
+    ];
+
+    /**
+     * =========================================================================
+     * 2. 게임 상태 변수 및 사운드 설정
+     * =========================================================================
+     */
+    let selectedCount = 5;
+    let players = [];
+    let currentTurnIndex = 0;
+    let isAnimating = false;
+    let gameOver = false;
+    let turnNumber = 1;
+    let activeTurnBuff = null;
+    let soundEnabled = true;
+
+    function playTone(type) {
+      if (!soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const synth = new Tone.Synth({
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+        }).toDestination();
+
+        const now = Tone.now();
+        if (type === 'tick') {
+          synth.triggerAttackRelease('C5', '32n', now);
+        } else if (type === 'step') {
+          synth.triggerAttackRelease('E5', '16n', now);
+        } else if (type === 'item') {
+          synth.triggerAttackRelease('G5', '16n', now);
+          synth.triggerAttackRelease('C6', '8n', now + 0.08);
+        } else if (type === 'ladder') {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.09);
+          synth.triggerAttackRelease('G5', '16n', now + 0.18);
+          synth.triggerAttackRelease('C6', '8n', now + 0.27);
+        } else if (type === 'slide') {
+          synth.triggerAttackRelease('G4', '16n', now);
+          synth.triggerAttackRelease('E4', '16n', now + 0.1);
+          synth.triggerAttackRelease('C4', '8n', now + 0.2);
+        } else if (type === 'win') {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.1);
+          synth.triggerAttackRelease('G5', '16n', now + 0.2);
+          synth.triggerAttackRelease('C6', '4n', now + 0.3);
+        }
+      } catch (e) {
+        // 오디오 재생 제한 무시
+      }
+    }
+
+    // 42개 타일의 원래 놀이판 S자 구불구불 보드판 좌표 생성기 (0~1000 x 0~880 기준)
+    function generateBoardCoords() {
+      const coords = {};
+      const rows = 6;
+      const cols = 7;
+      const baseYs = [800, 665, 530, 395, 260, 120];
+      const baseXs = [95, 230, 365, 500, 635, 770, 905];
+
+      for (let r = 0; r < rows; r++) {
+        const isEvenRow = r % 2 === 0;
+        for (let c = 0; c < cols; c++) {
+          const tileNum = isEvenRow ? r * 7 + c + 1 : r * 7 + (7 - c);
+          const colIdx = isEvenRow ? c : 6 - c;
+          const waveY = Math.sin((colIdx / 6) * Math.PI) * (r % 2 === 0 ? -18 : 18);
+          let curveX = baseXs[colIdx];
+          if (colIdx === 0 && r > 0) curveX += 14;
+          if (colIdx === 6 && r < 5) curveX -= 14;
+
+          coords[tileNum] = {
+            x: curveX,
+            y: baseYs[r] + waveY
+          };
+        }
+      }
+      return coords;
+    }
+
+    const TILE_COORDS = generateBoardCoords();
+
+    /**
+     * 크리스마스 눈송이 배경 생성 (화면 전체 + 보드판 내부)
+     */
+    function initSnowflakes() {
+      const flakes = ['❄️', '❅', '❆', '✨', '•'];
+
+      const fillSnow = (el, count) => {
+        if (!el) return;
+        el.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const span = document.createElement('span');
+          span.className = 'snowflake';
+          span.textContent = flakes[i % flakes.length];
+          span.style.left = `${Math.random() * 98}%`;
+          span.style.fontSize = `${12 + Math.random() * 16}px`;
+          span.style.animationDuration = `${6 + Math.random() * 9}s`;
+          span.style.animationDelay = `${-Math.random() * 10}s`;
+          el.appendChild(span);
+        }
+      };
+
+      fillSnow(document.getElementById('globalSnowLayer'), 38);
+      fillSnow(document.getElementById('snowLayer'), 30);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = soundEnabled ? '소리 켜짐' : '소리 꺼짐';
+    }
+
+    /**
+     * 현재 완성된 보드게임 전체를 독립 실행 가능한 HTML 파일로 즉시 다운로드
+     */
+    function downloadGameHtml() {
+      try {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '크리스마스_에너지_이용_놀이판_보드게임.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        updateStatusBanner('📥 <strong>크리스마스_에너지_이용_놀이판_보드게임.html</strong> 파일이 다운로드되었습니다!');
+      } catch (err) {
+        updateStatusBanner('⚠️ 파일 다운로드 중 오류가 발생했습니다. 브라우저 다운로드 권한을 확인해 주세요.');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. 보드판 렌더링 (구불구불한 S자 곡선형 징검다리 모양)
+     * =========================================================================
+     */
+    function buildBoard() {
+      const tilesLayer = document.getElementById('boardTilesLayer');
+      tilesLayer.innerHTML = '';
+
+      // 1) 구불구불한 산책로 연결선(SVG Path) 그리기
+      let pathD = '';
+      for (let i = 1; i <= TOTAL_TILES; i++) {
+        const pt = TILE_COORDS[i];
+        if (i === 1) {
+          pathD += `M ${pt.x} ${pt.y}`;
+        } else {
+          const prev = TILE_COORDS[i - 1];
+          const midX = (prev.x + pt.x) / 2;
+          const midY = (prev.y + pt.y) / 2;
+          pathD += ` Q ${prev.x} ${prev.y}, ${midX} ${midY} T ${pt.x} ${pt.y}`;
+        }
+      }
+      document.getElementById('trailRoadShadow').setAttribute('d', pathD);
+      document.getElementById('trailRoadCore').setAttribute('d', pathD);
+
+      // 2) 42개의 둥근 징검다리 타일 생성
+      for (let tileNum = 1; tileNum <= TOTAL_TILES; tileNum++) {
+        const pt = TILE_COORDS[tileNum];
+        const special = SPECIAL_TILES[tileNum];
+        const propInfo = PROPERTY_TILES[tileNum];
+        const ownerData = tileOwnership[tileNum];
+        const decorIcon = DECOR_ICONS[tileNum];
+        const isItemTile = ITEM_TILES.includes(tileNum);
+
+        let colorStyle = TILE_COLORS[(tileNum - 1) % TILE_COLORS.length];
+        let sizeClass = 'w-[12.2%] aspect-square rounded-full';
+
+        if (tileNum === 1) {
+          colorStyle = 'bg-gradient-to-br from-red-700 to-rose-600 border-amber-300 text-white shadow-lg ring-4 ring-red-400/50';
+          sizeClass = 'w-[13.8%] aspect-square rounded-3xl';
+        } else if (tileNum === 42) {
+          colorStyle = 'bg-gradient-to-br from-emerald-700 via-green-700 to-amber-600 border-amber-300 text-white shadow-lg ring-4 ring-amber-400/60';
+          sizeClass = 'w-[14.2%] aspect-square rounded-3xl';
+        } else if (special?.type === 'ladder') {
+          colorStyle = 'bg-emerald-950/95 border-emerald-400 text-emerald-100 shadow-md ring-2 ring-emerald-400/50';
+          sizeClass = 'w-[13.2%] aspect-square rounded-2xl';
+        } else if (special?.type === 'slide') {
+          colorStyle = 'bg-rose-950/95 border-rose-400 text-rose-100 shadow-md ring-2 ring-rose-400/50';
+          sizeClass = 'w-[13.2%] aspect-square rounded-2xl';
+        } else if (ownerData && players[ownerData.ownerIdx]) {
+          const ownerTheme = players[ownerData.ownerIdx];
+          colorStyle = `${ownerTheme.bgClass} border-amber-300 text-white shadow-md ring-2 ring-white`;
+          sizeClass = 'w-[12.6%] aspect-square rounded-2xl';
+        } else if (propInfo) {
+          colorStyle = 'bg-amber-950/90 border-amber-400/80 text-amber-100 shadow-sm';
+        } else if (isItemTile) {
+          colorStyle = `${colorStyle} ring-2 ring-red-500/80`;
+        }
+
+        const tileEl = document.createElement('div');
+        tileEl.id = `tile-${tileNum}`;
+        tileEl.style.left = `${(pt.x / 1000) * 100}%`;
+        tileEl.style.top = `${(pt.y / 880) * 100}%`;
+        tileEl.style.zIndex = special ? 22 : 20;
+        tileEl.className = `stone-tile border-[2.5px] flex flex-col items-center justify-center p-1 text-center ${sizeClass} ${colorStyle}`;
+
+        // 마우스 올리거나 클릭 시 사진 속 정확한 전체 문장 또는 부루마불 땅 정보 표시
+        const inspectTile = () => {
+          const inspector = document.getElementById('tileInspector');
+          if (special) {
+            if (special.type === 'ladder') {
+              inspector.innerHTML = `<span class="font-bold text-emerald-300">🪜 [${tileNum}번 → ${special.target}번 사다리] ${special.icon} "${special.desc}"</span>`;
+            } else if (special.type === 'slide') {
+              inspector.innerHTML = `<span class="font-bold text-rose-300">🛝 [${tileNum}번 → ${special.target}번 미끄럼틀] ${special.icon} "${special.desc}"</span>`;
+            } else {
+              inspector.innerHTML = `<span class="font-bold text-amber-300">${special.icon} [${tileNum}번] ${special.desc}</span>`;
+            }
+          } else if (propInfo) {
+            const curOwner = ownerData && players[ownerData.ownerIdx]
+              ? `${players[ownerData.ownerIdx].emoji} ${players[ownerData.ownerIdx].name} 소유 (${ownerData.level}단계 · 통행료 ${propInfo.rent * ownerData.level}원)`
+              : `주인 없음 (인수가 ${propInfo.price}원 · 기본 통행료 ${propInfo.rent}원)`;
+            inspector.innerHTML = `<span class="font-bold text-amber-300">${propInfo.icon} [${tileNum}번 ${propInfo.name}] ${curOwner}</span>`;
+          } else if (isItemTile) {
+            inspector.innerHTML = `<span class="font-bold text-rose-300">🎁 [${tileNum}번 산타 선물 칸] 도착하면 전략 아이템을 뽑을 수 있어요!</span>`;
+          } else {
+            inspector.innerHTML = `<span class="font-bold text-slate-300">❄️ [${tileNum}번 눈길 칸] 안전하게 쉬어가는 구간입니다.</span>`;
+          }
+        };
+
+        tileEl.onmouseenter = inspectTile;
+        tileEl.onclick = () => {
+          inspectTile();
+          if (special) showTileInfoPreview(tileNum, special);
+        };
+
+        // 타일 내부 구성 (번호 + 이동/아이템/소유자 뱃지 + 아이콘/짧은 라벨 + 플레이어 말 영역)
+        let moveTag = '';
+        if (special?.type === 'ladder') {
+          moveTag = `<span class="absolute -top-2 -right-2 bg-emerald-600 text-white text-[9px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full shadow border border-white">🪜${special.target}</span>`;
+        } else if (special?.type === 'slide') {
+          moveTag = `<span class="absolute -top-2 -right-2 bg-rose-600 text-white text-[9px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full shadow border border-white">🛝${special.target}</span>`;
+        } else if (ownerData && players[ownerData.ownerIdx]) {
+          const stars = '🏠'.repeat(ownerData.level);
+          moveTag = `<span class="absolute -top-2.5 -right-2 bg-amber-300 text-slate-900 text-[8px] sm:text-[10px] font-extrabold px-1 py-0.5 rounded-full shadow border border-white">${stars}</span>`;
+        } else if (propInfo) {
+          moveTag = `<span class="absolute -top-2 -right-2 bg-amber-500 text-white text-[8px] sm:text-[10px] font-extrabold px-1 py-0.5 rounded-full shadow border border-white">${propInfo.price}</span>`;
+        } else if (isItemTile) {
+          moveTag = `<span class="absolute -top-2 -right-2 bg-red-600 text-white text-[9px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full shadow border border-amber-200">🎁</span>`;
+        }
+
+        let innerContent = '';
+        if (special) {
+          innerContent = `
+            <span class="font-jua text-[11px] sm:text-sm leading-none">${tileNum}</span>
+            <span class="text-xs sm:text-base leading-none my-0.5">${special.icon}</span>
+            <span class="text-[8px] sm:text-[10px] font-extrabold leading-tight tracking-tighter break-keep line-clamp-1 px-0.5">${special.short}</span>
+          `;
+        } else if (propInfo) {
+          const shortProp = TILE_SHORT_LABELS[tileNum] || propInfo.name;
+          innerContent = `
+            <span class="font-jua text-[11px] sm:text-sm leading-none">${tileNum}</span>
+            <span class="text-xs sm:text-base leading-none my-0.5">${propInfo.icon}</span>
+            <span class="text-[8px] sm:text-[10px] font-extrabold leading-tight tracking-tighter break-keep line-clamp-1 px-0.5">${shortProp}</span>
+          `;
+        } else {
+          const shortLabel = TILE_SHORT_LABELS[tileNum] || (isItemTile ? '선물 상자' : '눈길 쉼터');
+          const iconToShow = isItemTile ? '🎁' : (decorIcon || '❄️');
+          innerContent = `
+            <span class="font-jua text-[11px] sm:text-sm leading-none">${tileNum}</span>
+            <span class="text-xs sm:text-base leading-none my-0.5 opacity-90">${iconToShow}</span>
+            <span class="text-[8px] sm:text-[10px] font-extrabold leading-tight tracking-tighter break-keep line-clamp-1 px-0.5 text-slate-200">${shortLabel}</span>
+          `;
+        }
+
+        tileEl.innerHTML = `
+          ${moveTag}
+          ${innerContent}
+          <div id="tokens-tile-${tileNum}" class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 flex items-center justify-center gap-0.5 z-30"></div>
+        `;
+
+        tilesLayer.appendChild(tileEl);
+      }
+
+      drawBoardConnections();
+    }
+
+    /**
+     * 사다리(초록 곡선 다리)와 미끄럼틀(빨강 곡선 미끄럼틀) SVG 곡선 오버레이 그리기
+     */
+    function drawBoardConnections() {
+      const svg = document.getElementById('boardSvgOverlay');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      Object.entries(SPECIAL_TILES).forEach(([fromStr, info]) => {
+        if (info.type !== 'ladder' && info.type !== 'slide') return;
+        const p1 = TILE_COORDS[Number(fromStr)];
+        const p2 = TILE_COORDS[info.target];
+        if (!p1 || !p2) return;
+
+        // 부드러운 베지어 곡선 제어점 계산
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const curveOffset = info.type === 'ladder' ? -28 : 32;
+        const ctrlX = midX - (dy * 0.15) + curveOffset;
+        const ctrlY = midY + (dx * 0.12);
+
+        const pathD = `M ${p1.x} ${p1.y} Q ${ctrlX} ${ctrlY} ${p2.x} ${p2.y}`;
+
+        // 외곽 테두리 선
+        const outlinePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        outlinePath.setAttribute('d', pathD);
+        outlinePath.setAttribute('fill', 'none');
+        outlinePath.setAttribute('stroke', 'rgba(255, 255, 255, 0.85)');
+        outlinePath.setAttribute('stroke-width', '13');
+        outlinePath.setAttribute('stroke-linecap', 'round');
+
+        // 메인 사다리/미끄럼틀 곡선
+        const mainPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        mainPath.setAttribute('d', pathD);
+        mainPath.setAttribute('fill', 'none');
+        mainPath.setAttribute('stroke-linecap', 'round');
+
+        if (info.type === 'ladder') {
+          mainPath.setAttribute('stroke', 'rgba(16, 185, 129, 0.75)');
+          mainPath.setAttribute('stroke-width', '8');
+          mainPath.setAttribute('stroke-dasharray', '10 8');
+        } else {
+          mainPath.setAttribute('stroke', 'rgba(244, 63, 94, 0.72)');
+          mainPath.setAttribute('stroke-width', '8');
+        }
+
+        svg.appendChild(outlinePath);
+        svg.appendChild(mainPath);
+      });
+    }
+
+    window.addEventListener('resize', drawBoardConnections);
+
+    /**
+     * =========================================================================
+     * 5. 인원 설정 모달 및 새 게임 초기화
+     * =========================================================================
+     */
+    function openSetupModal() {
+      if (isAnimating) return;
+      document.getElementById('setupModal').classList.remove('hidden');
+      selectPlayerCount(selectedCount);
+    }
+
+    function selectPlayerCount(count) {
+      selectedCount = count;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        const btnCount = Number(btn.dataset.count);
+        if (btnCount === count) {
+          btn.className = 'count-btn py-2.5 rounded-xl font-jua text-lg border-2 border-red-600 bg-red-600 text-white shadow transition';
+        } else {
+          btn.className = 'count-btn py-2.5 rounded-xl font-jua text-lg border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+
+      const container = document.getElementById('nameInputsContainer');
+      container.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const theme = PLAYER_THEMES[i];
+        const existingName = players[i]?.name || theme.defaultName;
+        const selectedChar = players[i]?.emoji || theme.emoji;
+        const charOptionsHtml = CHARACTER_OPTIONS.map(ch =>
+          `<option value="${ch.icon}" ${ch.icon === selectedChar ? 'selected' : ''}>${ch.icon} ${ch.label}</option>`
+        ).join('');
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200';
+        row.innerHTML = `
+          <span class="w-7 h-7 rounded-full ${theme.bgClass} text-white font-jua text-xs flex items-center justify-center shadow-sm shrink-0">${i + 1}</span>
+          <select id="playerCharSelect-${i}" aria-label="${i + 1}번 플레이어 캐릭터"
+            class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500 shrink-0 cursor-pointer">
+            ${charOptionsHtml}
+          </select>
+          <input type="text" id="playerNameInput-${i}" value="${existingName}" maxlength="10" placeholder="${theme.defaultName}"
+            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500" />
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function startNewGame() {
+      players = [];
+      tileOwnership = {};
+      pendingPropertyAction = null;
+
+      for (let i = 0; i < selectedCount; i++) {
+        const theme = PLAYER_THEMES[i];
+        const inputEl = document.getElementById(`playerNameInput-${i}`);
+        const charSelectEl = document.getElementById(`playerCharSelect-${i}`);
+        const customName = inputEl && inputEl.value.trim() ? inputEl.value.trim() : theme.defaultName;
+        const chosenEmoji = charSelectEl ? charSelectEl.value : theme.emoji;
+        // 시작 시 모든 플레이어에게 초기 자금 2,000원 및 기본 아이템 1개씩 지급
+        const starterItem = { ...ITEM_CATALOG[Math.floor(Math.random() * ITEM_CATALOG.length)] };
+        players.push({
+          ...theme,
+          emoji: chosenEmoji,
+          name: customName,
+          position: 1,
+          cash: INITIAL_CASH,
+          laps: 0,
+          bankrupt: false,
+          items: [starterItem]
+        });
+      }
+
+      currentTurnIndex = 0;
+      isAnimating = false;
+      gameOver = false;
+      turnNumber = 1;
+      activeTurnBuff = null;
+
+      document.getElementById('setupModal').classList.add('hidden');
+      document.getElementById('propertyModal').classList.add('hidden');
+      document.getElementById('quizModal').classList.add('hidden');
+      document.getElementById('playerCountBadge').textContent = selectedCount;
+      document.getElementById('diceFace1').textContent = '🎲';
+      document.getElementById('diceSubLabel').textContent = '눌러서 주사위 굴리기!';
+      document.getElementById('rollDiceBtn').disabled = false;
+
+      const logEl = document.getElementById('gameLog');
+      logEl.innerHTML = `<div class="bg-red-50 text-red-800 px-3 py-2 rounded-xl font-bold text-center border border-red-200">🎄 게임 시작! 먼저 42번 칸에 도착하면 승리!</div>`;
+      renderTokensOnBoard();
+      renderPlayerSidebar();
+      updateTurnUI();
+      updateStatusBanner(`<strong>${players[0].name}</strong>님 차례입니다! 주사위를 굴려주세요.`);
+      requestAnimationFrame(drawBoardConnections);
+    }
+
+    /**
+     * =========================================================================
+     * 6. 주사위 굴리기 (1~10) & 아이템 사용 & 말 이동 로직
+     * =========================================================================
+     */
+    function usePlayerItem(itemIndex) {
+      if (isAnimating || gameOver) return;
+      const currentPlayer = players[currentTurnIndex];
+      const item = currentPlayer.items[itemIndex];
+      if (!item) return;
+
+      if (item.type === 'instant') {
+        currentPlayer.items.splice(itemIndex, 1);
+        playTone('item');
+        // 가장 앞서가는 1등(바퀴 수 + 위치 기준, 본인 제외) 찾아 3칸 뒤로 보내기
+        let leader = null;
+        let maxScore = -1;
+        players.forEach((p, idx) => {
+          if (idx !== currentTurnIndex && !p.bankrupt) {
+            const score = p.laps * TOTAL_TILES + p.position;
+            if (score > maxScore) {
+              maxScore = score;
+              leader = p;
+            }
+          }
+        });
+        if (leader) {
+          leader.position = Math.max(1, leader.position - 3);
+          addLogEntry(currentPlayer, `🔌 <strong>[대기전력 차단기]</strong> 사용! 선두 <strong>${leader.name}</strong>님을 ${leader.position}번 칸으로 후퇴시켰습니다!`, 'item');
+          updateStatusBanner(`🔌 <strong>${leader.name}</strong>님이 3칸 뒤(${leader.position}번)로 이동했습니다!`);
+          renderTokensOnBoard();
+        } else {
+          addLogEntry(currentPlayer, `🔌 <strong>[대기전력 차단기]</strong>를 사용했습니다!`, 'item');
+        }
+        renderPlayerSidebar();
+        updateTurnUI();
+        return;
+      }
+
+      if (activeTurnBuff) {
+        updateStatusBanner(`⚠️ 이미 <strong>${activeTurnBuff.name}</strong> 적용 중! 주사위를 굴려주세요.`);
+        return;
+      }
+
+      currentPlayer.items.splice(itemIndex, 1);
+      activeTurnBuff = item;
+      playTone('item');
+      addLogEntry(currentPlayer, `${item.icon} <strong>[${item.name}]</strong> 사용!`, 'item');
+      updateStatusBanner(`${item.icon} <strong>${item.name}</strong> 장착 완료! 주사위를 굴려주세요.`);
+      renderPlayerSidebar();
+      updateTurnUI();
+    }
+
+    function handleRollDice() {
+      if (isAnimating || gameOver) return;
+      isAnimating = true;
+      document.getElementById('rollDiceBtn').disabled = true;
+
+      const currentPlayer = players[currentTurnIndex];
+      const diceBox = document.getElementById('diceBox');
+      const diceFace1El = document.getElementById('diceFace1');
+      const diceSubEl = document.getElementById('diceSubLabel');
+      const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+      diceBox.classList.add('animate-dice');
+      diceSubEl.textContent = '주사위 굴러가는 중...';
+
+      let ticks = 0;
+      const rollInterval = setInterval(() => {
+        const r1 = Math.floor(Math.random() * 6) + 1;
+        diceFace1El.textContent = DICE_FACES[r1 - 1];
+        playTone('tick');
+        ticks++;
+
+        if (ticks >= 10) {
+          clearInterval(rollInterval);
+          diceBox.classList.remove('animate-dice');
+
+          const rawRoll = Math.floor(Math.random() * 6) + 1;
+          diceFace1El.textContent = DICE_FACES[rawRoll - 1];
+
+          let finalSteps = rawRoll;
+          if (activeTurnBuff?.id === 'boost_3') {
+            finalSteps = rawRoll + 3;
+            diceSubEl.textContent = `${rawRoll} + 3 = ${finalSteps}칸!`;
+          } else if (activeTurnBuff?.id === 'double_dice') {
+            finalSteps = rawRoll * 2;
+            diceSubEl.textContent = `${rawRoll} × 2 = ${finalSteps}칸!`;
+          } else {
+            diceSubEl.textContent = `${rawRoll}칸 이동!`;
+          }
+
+          movePlayerStepByStep(currentPlayer, finalSteps, rawRoll);
+        }
+      }, 65);
+    }
+
+    /**
+     * 한 칸씩 통통 튀며 이동하는 애니메이션 (42번 도착 시 즉시 멈추고 완주 종료)
+     */
+    function movePlayerStepByStep(player, steps, rawRoll = steps) {
+      const startPos = player.position;
+      let currentStep = 0;
+
+      updateStatusBanner(`🎲 <strong>${player.name}</strong>님 ${steps}칸 이동!`);
+
+      const stepTimer = setInterval(() => {
+        currentStep++;
+        if (player.position < TOTAL_TILES) {
+          player.position += 1;
+        }
+        playTone('step');
+        renderTokensOnBoard();
+        renderPlayerSidebar();
+
+        if (currentStep >= steps || player.position >= TOTAL_TILES) {
+          clearInterval(stepTimer);
+          setTimeout(() => {
+            evaluateTileEffect(player, steps, startPos);
+          }, 320);
+        }
+      }, 210);
+    }
+
+    /**
+     * 최후의 1인 생존 승리 판정
+     */
+    function checkCashVictory(player) {
+      const survivors = players.filter(p => !p.bankrupt);
+      if (survivors.length === 1 && players.length > 1) {
+        const winner = survivors[0];
+        gameOver = true;
+        isAnimating = false;
+        playTone('win');
+        addLogEntry(winner, `🏆 최후 생존! <strong>${winner.name}</strong>님 최종 승리!`, 'win');
+        showEventModal('finish', SPECIAL_TILES[42], winner.position, TOTAL_TILES, winner);
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * 도착한 칸의 특별 이벤트(42번 도착 종료, 사다리, 미끄럼틀, 부루마불, 아이템 칸) 판정
+     */
+    function evaluateTileEffect(player, diceRoll, prevPos) {
+      const landedPos = player.position;
+      const special = SPECIAL_TILES[landedPos];
+      const propInfo = PROPERTY_TILES[landedPos];
+      const isItemTile = ITEM_TILES.includes(landedPos);
+
+      // 1) 42번 도착 칸 도달 -> 연속 순환 없이 즉시 도착 승리 종료!
+      if (landedPos >= TOTAL_TILES) {
+        player.position = TOTAL_TILES;
+        gameOver = true;
+        isAnimating = false;
+        playTone('win');
+        renderTokensOnBoard();
+        renderPlayerSidebar();
+        addLogEntry(player, `🏆 <strong>42번 도착!</strong> 최종 우승!`, 'win');
+        updateStatusBanner(`🏆 <strong>${player.name}</strong>님 42번 도착! 게임 종료!`);
+        showEventModal('finish', SPECIAL_TILES[42], TOTAL_TILES, TOTAL_TILES, player);
+        return;
+      }
+
+      // 2) 사다리 칸 (에너지 절약 행동 -> 상승)
+      if (special && special.type === 'ladder') {
+        playTone('ladder');
+        const dest = special.target;
+        addLogEntry(player, `🪜 ${landedPos}번 → <strong>${dest}번</strong> 사다리 상승!`, 'ladder');
+        updateStatusBanner(`🪜 ${landedPos}번에서 ${dest}번으로 올라갑니다!`);
+
+        setTimeout(() => {
+          player.position = dest;
+          renderTokensOnBoard();
+          renderPlayerSidebar();
+          showEventModal('ladder', special, landedPos, dest, player);
+        }, 450);
+        return;
+      }
+
+      // 3) 미끄럼틀 칸 (에너지 낭비 행동 -> 하강, 단 '절약 보호막' 아이템 보유 시 방어!)
+      if (special && special.type === 'slide') {
+        if (activeTurnBuff?.id === 'shield') {
+          playTone('item');
+          addLogEntry(player, `🛡️ <strong>[절약 보호막]</strong>으로 ${landedPos}번 미끄럼틀 방어!`, 'item');
+          updateStatusBanner(`🛡️ <strong>절약 보호막</strong>으로 미끄럼틀을 막아냈습니다!`);
+          setTimeout(() => advanceToNextTurn(), 1000);
+          return;
+        }
+
+        playTone('slide');
+        const dest = special.target;
+        addLogEntry(player, `🛝 ${landedPos}번 → <strong>${dest}번</strong> 미끄럼틀 하강!`, 'slide');
+        updateStatusBanner(`🛝 ${landedPos}번에서 ${dest}번으로 미끄러집니다!`);
+
+        setTimeout(() => {
+          player.position = dest;
+          renderTokensOnBoard();
+          renderPlayerSidebar();
+          showEventModal('slide', special, landedPos, dest, player);
+        }, 450);
+        return;
+      }
+
+      // 4) 부루마불 부동산 구역 도착 (인수 / 업그레이드 / 통행료 지불)
+      if (propInfo) {
+        const ownerData = tileOwnership[landedPos];
+        if (!ownerData) {
+          openPropertyModal('buy', landedPos, propInfo, player, propInfo.price, propInfo.rent);
+          return;
+        }
+        if (ownerData.ownerIdx === currentTurnIndex) {
+          if (ownerData.level < 3) {
+            const upgradeCost = Math.round(propInfo.price * 0.7);
+            const nextRent = propInfo.rent * (ownerData.level + 1);
+            openPropertyModal('upgrade', landedPos, propInfo, player, upgradeCost, nextRent, ownerData.level);
+            return;
+          }
+          setTimeout(() => advanceToNextTurn(), 650);
+          return;
+        }
+        const owner = players[ownerData.ownerIdx];
+        const toll = propInfo.rent * ownerData.level;
+        if (activeTurnBuff?.id === 'shield') {
+          playTone('item');
+          addLogEntry(player, `🛡️ <strong>[절약 보호막]</strong>으로 통행료 ${toll}원 면제!`, 'item');
+          updateStatusBanner(`🛡️ 통행료 ${toll}원을 면제받았습니다!`);
+          setTimeout(() => advanceToNextTurn(), 1000);
+          return;
+        }
+
+        const paid = Math.min(player.cash, toll);
+        player.cash -= toll;
+        if (owner && !owner.bankrupt) {
+          owner.cash += paid;
+        }
+        playTone('slide');
+        addLogEntry(player, `💸 <strong>${owner.name}</strong>님 구역 통행료 <strong>-${toll}원</strong> 지불`, 'slide');
+        updateStatusBanner(`💸 통행료 <strong>${toll}원</strong>을 지불했습니다!`);
+        renderPlayerSidebar();
+
+        if (player.cash < 0) {
+          player.cash = 0;
+          player.bankrupt = true;
+          Object.keys(tileOwnership).forEach(k => {
+            if (tileOwnership[k].ownerIdx === currentTurnIndex) delete tileOwnership[k];
+          });
+          buildBoard();
+          renderTokensOnBoard();
+          renderPlayerSidebar();
+          addLogEntry(player, `💥 자금 부족으로 <strong>파산</strong>했습니다.`, 'slide');
+        }
+
+        if (checkCashVictory(player)) return;
+        setTimeout(() => advanceToNextTurn(), 1000);
+        return;
+      }
+
+      // 5) 산타 선물 상자 칸 도착 -> 전략 아이템 획득!
+      if (isItemTile) {
+        const picked = { ...ITEM_CATALOG[Math.floor(Math.random() * ITEM_CATALOG.length)] };
+        if (player.items.length >= 3) {
+          player.items.shift();
+        }
+        player.items.push(picked);
+        playTone('item');
+        addLogEntry(player, `🎁 <strong>[${picked.name}]</strong> 획득!`, 'item');
+        renderPlayerSidebar();
+        showEventModal('item', picked, landedPos, landedPos, player);
+        return;
+      }
+
+      // 6) 짝수 일반 칸 도착 -> 과학 돌발 퀴즈 출제! / 홀수 칸 -> 안전 휴식
+      addLogEntry(player, `🎲 ${prevPos}번 → <strong>${landedPos}번</strong> 이동`, 'normal');
+      if (landedPos % 2 === 0) {
+        openQuizModal(player, landedPos);
+      } else {
+        updateStatusBanner(`❄️ ${landedPos}번 칸 도착!`);
+        setTimeout(() => advanceToNextTurn(), 650);
+      }
+    }
+
+    /**
+     * 짝수 칸 과학 돌발 퀴즈 모달 열기 / 정답 확인 / 닫기
+     */
+    let currentQuizData = null;
+    let quizAnswered = false;
+
+    function openQuizModal(player, landedPos) {
+      quizAnswered = false;
+      currentQuizData = SCIENCE_QUIZZES[Math.floor(Math.random() * SCIENCE_QUIZZES.length)];
+
+      document.getElementById('quizQuestion').textContent = `[${landedPos}번 짝수 칸] Q. ${currentQuizData.q}`;
+      const optionsEl = document.getElementById('quizOptions');
+      optionsEl.innerHTML = '';
+
+      currentQuizData.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => submitQuizAnswer(idx);
+        btn.className = 'quiz-opt-btn w-full p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-400 font-bold text-slate-800 text-sm sm:text-base transition';
+        btn.textContent = optText;
+        optionsEl.appendChild(btn);
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.add('hidden');
+      document.getElementById('quizNextBtn').classList.add('hidden');
+      document.getElementById('quizModal').classList.remove('hidden');
+    }
+
+    function submitQuizAnswer(selectedIdx) {
+      if (quizAnswered || !currentQuizData) return;
+      quizAnswered = true;
+
+      const player = players[currentTurnIndex];
+      const isCorrect = selectedIdx === currentQuizData.answer;
+      const buttons = document.querySelectorAll('.quiz-opt-btn');
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === currentQuizData.answer) {
+          btn.className = 'quiz-opt-btn w-full p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-extrabold text-emerald-950 text-sm sm:text-base';
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.className = 'quiz-opt-btn w-full p-3 rounded-2xl border-2 border-rose-500 bg-rose-100 font-bold text-rose-900 text-sm sm:text-base';
+        }
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        player.cash += QUIZ_REWARD;
+        playTone('ladder');
+        fb.className = 'mt-4 p-3 rounded-2xl text-sm font-bold bg-emerald-50 border border-emerald-300 text-emerald-900';
+        fb.innerHTML = `⭕ 정답입니다! 과학 퀴즈 보너스 <strong>+${QUIZ_REWARD}원</strong> 획득!<br><span class="text-xs font-normal text-emerald-800">${currentQuizData.explain}</span>`;
+        addLogEntry(player, `🔬 과학 퀴즈 정답! 보너스 <strong>+${QUIZ_REWARD}원</strong> 획득!`, 'item');
+        renderPlayerSidebar();
+      } else {
+        playTone('slide');
+        fb.className = 'mt-4 p-3 rounded-2xl text-sm font-bold bg-rose-50 border border-rose-300 text-rose-900';
+        fb.innerHTML = `❌ 아쉬워요! 오답입니다.<br><span class="text-xs font-normal text-rose-800">${currentQuizData.explain}</span>`;
+        addLogEntry(player, `🔬 과학 퀴즈 오답 (아쉽지만 다음 기회에!)`, 'normal');
+      }
+
+      document.getElementById('quizNextBtn').classList.remove('hidden');
+    }
+
+    function closeQuizModal() {
+      document.getElementById('quizModal').classList.add('hidden');
+      const player = players[currentTurnIndex];
+      if (player && checkCashVictory(player)) return;
+      advanceToNextTurn();
+    }
+
+    /**
+     * 부루마불 시설 인수 / 업그레이드 모달 제어
+     */
+    function openPropertyModal(mode, tileNum, propInfo, player, cost, nextRent, curLevel = 0) {
+      pendingPropertyAction = { mode, tileNum, propInfo, cost, nextRent };
+      document.getElementById('propEmoji').textContent = propInfo.icon;
+      document.getElementById('propBadge').textContent = mode === 'buy'
+        ? '빈 에너지 구역 발견!'
+        : `내 구역 증축 (${curLevel}단계 → ${curLevel + 1}단계)`;
+      document.getElementById('propTitle').textContent = `${propInfo.name} (${tileNum}번 칸)`;
+      document.getElementById('propSub').textContent = mode === 'buy'
+        ? '이 구역을 인수하면 다른 플레이어가 도착할 때 에너지 이용료를 받습니다!'
+        : '시설을 증축하면 통행료가 더 높아집니다!';
+      document.getElementById('propMyCash').textContent = `${player.cash.toLocaleString()}원`;
+      document.getElementById('propCostLabel').textContent = mode === 'buy' ? '인수 비용:' : '증축 비용:';
+      document.getElementById('propCost').textContent = `${cost.toLocaleString()}원`;
+      document.getElementById('propRent').textContent = `${nextRent.toLocaleString()}원`;
+
+      const buyBtn = document.getElementById('propBuyBtn');
+      if (player.cash < cost) {
+        buyBtn.disabled = true;
+        buyBtn.className = 'py-3 rounded-2xl font-jua text-lg bg-slate-300 text-slate-500 cursor-not-allowed';
+        buyBtn.textContent = '자금 부족';
+      } else {
+        buyBtn.disabled = false;
+        buyBtn.className = 'py-3 rounded-2xl font-jua text-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-md transition';
+        buyBtn.textContent = mode === 'buy' ? '인수하기! 💸' : '증축하기! 🏠';
+      }
+
+      document.getElementById('propertyModal').classList.remove('hidden');
+    }
+
+    function confirmBuyProperty() {
+      if (!pendingPropertyAction) return;
+      const { mode, tileNum, propInfo, cost, nextRent } = pendingPropertyAction;
+      const player = players[currentTurnIndex];
+      if (player.cash < cost) return;
+
+      player.cash -= cost;
+      if (mode === 'buy') {
+        tileOwnership[tileNum] = { ownerIdx: currentTurnIndex, level: 1 };
+        addLogEntry(player, `🏠 <strong>[${propInfo.name}]</strong> (${tileNum}번) 인수 완료! (-${cost}원 · 통행료 ${nextRent}원)`, 'item');
+      } else {
+        tileOwnership[tileNum].level += 1;
+        addLogEntry(player, `🏰 <strong>[${propInfo.name}]</strong> ${tileOwnership[tileNum].level}단계 증축! (-${cost}원 · 통행료 ${nextRent}원)`, 'item');
+      }
+
+      playTone('item');
+      pendingPropertyAction = null;
+      document.getElementById('propertyModal').classList.add('hidden');
+      buildBoard();
+      renderTokensOnBoard();
+      renderPlayerSidebar();
+      advanceToNextTurn();
+    }
+
+    function declineProperty() {
+      pendingPropertyAction = null;
+      document.getElementById('propertyModal').classList.add('hidden');
+      advanceToNextTurn();
+    }
+
+    /**
+     * 다음 플레이어로 차례 넘기기 (파산한 플레이어는 건너뜀)
+     */
+    function advanceToNextTurn() {
+      if (gameOver) return;
+      activeTurnBuff = null;
+
+      for (let step = 0; step < players.length; step++) {
+        currentTurnIndex = (currentTurnIndex + 1) % players.length;
+        if (currentTurnIndex === 0) {
+          turnNumber++;
+        }
+        if (!players[currentTurnIndex].bankrupt) break;
+      }
+
+      isAnimating = false;
+      document.getElementById('rollDiceBtn').disabled = false;
+      renderTokensOnBoard();
+      renderPlayerSidebar();
+      updateTurnUI();
+      updateStatusBanner(`<strong>${players[currentTurnIndex].name}</strong>님 차례입니다! 주사위를 굴려주세요.`);
+    }
+
+    /**
+     * =========================================================================
+     * 7. 팝업 모달 및 UI 렌더링 함수들
+     * =========================================================================
+     */
+    function showEventModal(type, special, fromTile, toTile, player) {
+      const modal = document.getElementById('eventModal');
+      const card = document.getElementById('eventModalCard');
+      const emojiEl = document.getElementById('eventEmoji');
+      const badgeEl = document.getElementById('eventBadge');
+      const titleEl = document.getElementById('eventTitle');
+      const descEl = document.getElementById('eventDesc');
+      const closeBtn = document.getElementById('eventCloseBtn');
+
+      if (type === 'item') {
+        card.className = 'bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-violet-500 text-center';
+        emojiEl.textContent = `🎁 ${special.icon}`;
+        badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-violet-100 text-violet-800';
+        badgeEl.textContent = `${fromTile}번 아이템 상자 발견!`;
+        titleEl.textContent = `[${special.name}] 획득!`;
+        descEl.textContent = special.desc;
+        closeBtn.className = 'w-full py-3 rounded-2xl font-jua text-xl text-white bg-violet-600 hover:bg-violet-500 shadow-md transition';
+        closeBtn.textContent = '가방에 넣기 (다음 차례로)';
+      } else if (type === 'ladder') {
+        card.className = 'bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-emerald-500 text-center';
+        emojiEl.textContent = `🪜 ${special.icon}`;
+        badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-emerald-100 text-emerald-800';
+        badgeEl.textContent = `에너지 절약 성공! (+${toTile - fromTile}칸 상승)`;
+        titleEl.textContent = `${fromTile}번 → ${toTile}번 칸으로 올라가요!`;
+        descEl.textContent = special.desc;
+        closeBtn.className = 'w-full py-3 rounded-2xl font-jua text-xl text-white bg-emerald-600 hover:bg-emerald-500 shadow-md transition';
+        closeBtn.textContent = '신난다! 다음 차례로';
+      } else if (type === 'slide') {
+        card.className = 'bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-rose-500 text-center';
+        emojiEl.textContent = `🛝 ${special.icon}`;
+        badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-rose-100 text-rose-800';
+        badgeEl.textContent = `에너지 낭비 주의! (-${fromTile - toTile}칸 하강)`;
+        titleEl.textContent = `${fromTile}번 → ${toTile}번 칸으로 내려가요!`;
+        descEl.textContent = special.desc;
+        closeBtn.className = 'w-full py-3 rounded-2xl font-jua text-xl text-white bg-rose-600 hover:bg-rose-500 shadow-md transition';
+        closeBtn.textContent = '조심할게요! 다음 차례로';
+      } else if (type === 'finish') {
+        card.className = 'bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-amber-400 text-center';
+        emojiEl.textContent = '🏆🎉';
+        badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-amber-100 text-amber-800';
+        badgeEl.textContent = `42번 도착 완주!`;
+        titleEl.textContent = `${player.name}님 최종 우승!`;
+        descEl.textContent = `42번 도착 칸에 가장 먼저 도달하여 게임이 종료되었습니다!`;
+        closeBtn.className = 'w-full py-3 rounded-2xl font-jua text-xl text-amber-950 bg-amber-400 hover:bg-amber-300 shadow-md transition';
+        closeBtn.textContent = '게임 종료 (확인)';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').classList.add('hidden');
+      if (!gameOver) {
+        advanceToNextTurn();
+      }
+    }
+
+    // 보드판 타일을 직접 클릭했을 때 설명 미리보기
+    function showTileInfoPreview(tileNum, special) {
+      if (special.type === 'ladder') {
+        updateStatusBanner(`🪜 [${tileNum}번 → ${special.target}번 사다리] ${special.desc}`);
+      } else if (special.type === 'slide') {
+        updateStatusBanner(`🛝 [${tileNum}번 → ${special.target}번 미끄럼틀] ${special.desc}`);
+      } else {
+        updateStatusBanner(`${special.icon} [${tileNum}번] ${special.desc}`);
+      }
+    }
+
+    // 보드판 위 각 칸에 플레이어 말 배치
+    function renderTokensOnBoard() {
+      for (let i = 1; i <= TOTAL_TILES; i++) {
+        const container = document.getElementById(`tokens-tile-${i}`);
+        if (container) container.innerHTML = '';
+      }
+
+      players.forEach((p, idx) => {
+        if (p.bankrupt) return;
+        const container = document.getElementById(`tokens-tile-${p.position}`);
+        if (!container) return;
+
+        const isCurrent = idx === currentTurnIndex && !gameOver;
+        const token = document.createElement('div');
+        token.className = `w-6 h-6 sm:w-7 sm:h-7 rounded-full ${p.bgClass} text-white text-sm sm:text-base flex items-center justify-center border-2 border-white shadow-md relative ${isCurrent ? 'token-active' : ''}`;
+        token.title = `${p.emoji} ${p.name} (${p.position}번 칸 · ${p.cash.toLocaleString()}원)`;
+        token.innerHTML = `<span class="leading-none drop-shadow-sm">${p.emoji}</span>`;
+        container.appendChild(token);
+      });
+    }
+
+    // 오른쪽 플레이어 현황 리스트 렌더링 (도착 진행률, 보유 자금, 보유 땅 표시)
+    function renderPlayerSidebar() {
+      const listEl = document.getElementById('playerList');
+      listEl.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        const isCurrent = idx === currentTurnIndex && !gameOver && !p.bankrupt;
+        const ownedCount = Object.values(tileOwnership).filter(o => o.ownerIdx === idx).length;
+        const progressPercent = Math.min(100, Math.round((p.position / TOTAL_TILES) * 100));
+
+        const item = document.createElement('div');
+        item.className = `p-2.5 rounded-2xl border-2 transition-all ${
+          p.bankrupt
+            ? 'border-slate-800 bg-slate-950/60 opacity-45'
+            : isCurrent
+              ? 'border-amber-400 bg-slate-800 shadow-md'
+              : 'border-slate-800 bg-slate-800/50'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full ${p.bgClass} text-white text-sm flex items-center justify-center shadow-sm border border-white/80">${p.emoji}</span>
+              <div>
+                <div class="flex items-center gap-1">
+                  <span class="font-bold text-sm text-slate-100">${p.name}</span>
+                  ${isCurrent ? '<span class="text-[10px] font-extrabold bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded-full animate-pulse">차례</span>' : ''}
+                  ${p.bankrupt ? '<span class="text-[10px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded-full">파산</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400 font-bold">
+                  📍${p.position} / 42번 · 🏠${ownedCount}곳
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-jua text-base ${p.bankrupt ? 'text-slate-500' : 'text-emerald-400'}">💰 ${p.cash.toLocaleString()}원</div>
+              <div class="text-xs" title="보유 아이템">${p.items.map(it => it.icon).join('') || ' '}</div>
+            </div>
+          </div>
+          <div class="w-full bg-slate-700 rounded-full h-1.5 overflow-hidden">
+            <div class="${p.bgClass} h-full rounded-full transition-all duration-300" style="width: ${progressPercent}%"></div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    // 현재 차례 배너 및 보유 아이템 인벤토리 업데이트
+    function updateTurnUI() {
+      const current = players[currentTurnIndex];
+      if (!current) return;
+      document.getElementById('currentPlayerName').textContent = `${current.emoji} ${current.name}`;
+      const dot = document.getElementById('currentPlayerDot');
+      dot.className = `w-5 h-5 rounded-full inline-flex items-center justify-center text-xs border border-white shadow ${current.bgClass}`;
+      dot.textContent = current.emoji;
+      // 활성화된 버프 배지 표시
+      const buffBadge = document.getElementById('activeBuffBadge');
+      if (activeTurnBuff) {
+        buffBadge.classList.remove('hidden');
+        buffBadge.textContent = `${activeTurnBuff.icon} ${activeTurnBuff.name} 적용 중!`;
+      } else {
+        buffBadge.classList.add('hidden');
+      }
+
+      // 현재 플레이어 보유 아이템 버튼 렌더링
+      const invBox = document.getElementById('currentInventoryBox');
+      invBox.innerHTML = '';
+
+      if (!current.items || current.items.length === 0) {
+        invBox.innerHTML = `<span class="text-xs text-slate-400 px-1">보유한 아이템이 없습니다. 🎁 칸에 도착해 보세요!</span>`;
+        return;
+      }
+
+      current.items.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => usePlayerItem(idx);
+        btn.title = item.desc;
+        btn.className = `px-2.5 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1 shadow-sm transition transform hover:scale-105 active:scale-95 ${item.badgeClass}`;
+        btn.innerHTML = `<span>${item.icon}</span><span>${item.name}</span><span class="opacity-75 text-[10px]">(${item.short})</span>`;
+        invBox.appendChild(btn);
+      });
+    }
+
+    function updateStatusBanner(htmlText) {
+      document.getElementById('statusBanner').innerHTML = htmlText;
+    }
+
+    function addLogEntry(player, messageHtml, type) {
+      const logEl = document.getElementById('gameLog');
+      if (logEl.children.length === 1 && logEl.children[0].textContent.includes('아직 주사위를')) {
+        logEl.innerHTML = '';
+      }
+
+      let bgStyle = 'bg-slate-800/80 border-slate-700 text-slate-200';
+      if (type === 'ladder') bgStyle = 'bg-emerald-950/90 border-emerald-700/70 text-emerald-200';
+      if (type === 'slide') bgStyle = 'bg-rose-950/90 border-rose-700/70 text-rose-200';
+      if (type === 'item') bgStyle = 'bg-violet-950/90 border-violet-700/70 text-violet-200';
+      if (type === 'win') bgStyle = 'bg-amber-950/90 border-amber-600/70 text-amber-200';
+
+      const entry = document.createElement('div');
+      entry.className = `p-2 rounded-xl border ${bgStyle} leading-snug`;
+      entry.innerHTML = `
+        <span class="inline-block w-2 h-2 rounded-full ${player.bgClass} mr-1"></span>
+        <strong class="font-bold">[${player.name}]</strong> ${messageHtml}
+      `;
+      logEl.prepend(entry);
+    }
+
+    function clearLogs() {
+      document.getElementById('gameLog').innerHTML = '<div class="text-slate-400 text-center py-6">기록이 초기화되었습니다.</div>';
+    }
+
+    // 초기 실행
+    window.onload = function () {
+      initSnowflakes();
+      buildBoard();
+      selectPlayerCount(5);
+    };
+  </script>
+</body>
+</html>
