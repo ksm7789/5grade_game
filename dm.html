@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>에너지 절약 보드게임 - 크리스마스 & 망나뇽 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top, #14532d 0%, #7f1d1d 55%, #0f172a 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
+    }
+    .font-game {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 맵 스킨 1: 크리스마스 보드 칸 4색 팔레트 */
+    .tile-xmas-red   { background: linear-gradient(145deg, #fee2e2, #fecaca); border-color: #ef4444; color: #7f1d1d; }
+    .tile-xmas-green { background: linear-gradient(145deg, #dcfce7, #bbf7d0); border-color: #16a34a; color: #14532d; }
+    .tile-xmas-white { background: linear-gradient(145deg, #ffffff, #f1f5f9); border-color: #94a3b8; color: #1e293b; }
+    .tile-xmas-gold  { background: linear-gradient(145deg, #fef3c7, #fde68a); border-color: #f59e0b; color: #78350f; }
+
+    /* 맵 스킨 2: 클래식 원판 (사진 속 주황·초록·하늘·노랑 원색 팔레트) */
+    .tile-classic-orange { background: linear-gradient(145deg, #fed7aa, #fdba74); border-color: #ea580c; color: #7c2d12; }
+    .tile-classic-green  { background: linear-gradient(145deg, #bbf7d0, #86efac); border-color: #16a34a; color: #14532d; }
+    .tile-classic-sky    { background: linear-gradient(145deg, #bae6fd, #7dd3fc); border-color: #0284c7; color: #0c4a6e; }
+    .tile-classic-yellow { background: linear-gradient(145deg, #fef08a, #fde047); border-color: #ca8a04; color: #713f12; }
+
+    /* 맵 스킨 3: 친환경 에코 팔레트 */
+    .tile-eco-mint  { background: linear-gradient(145deg, #d1fae5, #a7f3d0); border-color: #059669; color: #064e3b; }
+    .tile-eco-leaf  { background: linear-gradient(145deg, #ecfccb, #d9f99d); border-color: #65a30d; color: #365314; }
+    .tile-eco-cream { background: linear-gradient(145deg, #fefce8, #fef9c3); border-color: #eab308; color: #713f12; }
+    .tile-eco-earth { background: linear-gradient(145deg, #ffedd5, #fed7aa); border-color: #d97706; color: #78350f; }
+
+    /* 맵 스킨 4: 밤하늘 네온 팔레트 */
+    .tile-neon-cyan    { background: linear-gradient(145deg, #0f172a, #164e63); border-color: #22d3ee; color: #ecfeff; }
+    .tile-neon-magenta { background: linear-gradient(145deg, #1e1b4b, #4c1d95); border-color: #e879f9; color: #fdf4ff; }
+    .tile-neon-emerald { background: linear-gradient(145deg, #022c22, #064e3b); border-color: #34d399; color: #ecfdf5; }
+    .tile-neon-gold    { background: linear-gradient(145deg, #1c1917, #451a03); border-color: #facc15; color: #fefce8; }
+
+    /* 맵 스킨 5: 벚꽃 봄날 팔레트 */
+    .tile-sakura-pink     { background: linear-gradient(145deg, #fce7f3, #fbcfe8); border-color: #ec4899; color: #831843; }
+    .tile-sakura-peach    { background: linear-gradient(145deg, #ffedd5, #fed7aa); border-color: #f97316; color: #7c2d12; }
+    .tile-sakura-cream    { background: linear-gradient(145deg, #ffffff, #fdf2f8); border-color: #f472b6; color: #500724; }
+    .tile-sakura-lavender { background: linear-gradient(145deg, #f3e8ff, #e9d5ff); border-color: #a855f7; color: #581c87; }
+
+    /* 맵 스킨별 보드판 외곽 프레임 */
+    .frame-xmas    { box-shadow: 0 0 0 4px #dc2626, 0 0 0 8px #16a34a, 0 0 28px rgba(250, 204, 21, 0.35); }
+    .frame-classic { box-shadow: 0 0 0 4px #2563eb, 0 0 0 8px #f59e0b, 0 18px 32px rgba(15, 23, 42, 0.35); }
+    .frame-eco     { box-shadow: 0 0 0 4px #15803d, 0 0 0 8px #92400e, 0 18px 32px rgba(6, 78, 59, 0.35); }
+    .frame-neon    { box-shadow: 0 0 0 4px #06b6d4, 0 0 0 8px #c026d3, 0 0 32px rgba(34, 211, 238, 0.45); }
+    .frame-sakura  { box-shadow: 0 0 0 4px #ec4899, 0 0 0 8px #fbcfe8, 0 18px 32px rgba(131, 24, 67, 0.3); }
+
+    /* 눈 / 꽃잎 / 별빛 낙하 애니메이션 */
+    .snowflake {
+      position: fixed;
+      top: -24px;
+      color: #ffffff;
+      user-select: none;
+      pointer-events: none;
+      z-index: 40;
+      animation: snowFall linear infinite;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    }
+    @keyframes snowFall {
+      0%   { transform: translateY(-24px) translateX(0) rotate(0deg); opacity: 0.95; }
+      50%  { transform: translateY(50vh) translateX(18px) rotate(180deg); opacity: 0.8; }
+      100% { transform: translateY(105vh) translateX(-12px) rotate(360deg); opacity: 0.15; }
+    }
+
+    /* 보드 말 스타일 및 선택 가능 바운스 */
+    .token-item {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+      user-select: none;
+    }
+    .token-selectable {
+      animation: tokenHop 0.55s infinite alternate;
+      cursor: pointer;
+      filter: drop-shadow(0 0 7px #facc15) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+    }
+    @keyframes tokenHop {
+      from { transform: translateY(0) scale(1.08); }
+      to   { transform: translateY(-8px) scale(1.26); }
+    }
+
+    /* 스킨 특수 광택 */
+    .skin-gem-fx {
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+    }
+    .skin-gold-fx {
+      filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.9)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    /* 주사위 회전 애니메이션 */
+    @keyframes diceSpin {
+      0%   { transform: rotate(0deg) scale(1); }
+      20%  { transform: rotate(-28deg) scale(1.22); }
+      45%  { transform: rotate(26deg) scale(1.32); }
+      70%  { transform: rotate(-14deg) scale(1.18); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dice-spinning {
+      animation: diceSpin 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 주사위 굴릴 때 충격파 링 & 결과 배지 팝업 */
+    @keyframes diceShockwave {
+      0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    }
+    .dice-shockwave {
+      position: fixed;
+      width: 110px;
+      height: 110px;
+      border-radius: 9999px;
+      border: 5px solid #facc15;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.9), inset 0 0 16px rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+      z-index: 60;
+      animation: diceShockwave 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes diceResultPop {
+      0%   { transform: translate(-50%, -50%) scale(0.3) rotate(-18deg); opacity: 0; }
+      25%  { transform: translate(-50%, -55%) scale(1.22) rotate(6deg); opacity: 1; }
+      70%  { transform: translate(-50%, -62%) scale(1.0) rotate(0deg); opacity: 1; }
+      100% { transform: translate(-50%, -85%) scale(0.85); opacity: 0; }
+    }
+    .dice-result-pop {
+      position: fixed;
+      pointer-events: none;
+      z-index: 62;
+      animation: diceResultPop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 목적지 하이라이트 */
+    .tile-dest-highlight {
+      box-shadow: inset 0 0 0 4px #ef4444, 0 0 16px rgba(239, 68, 68, 0.95);
+      cursor: pointer;
+      z-index: 25;
+    }
+
+    /* 화면 흔들림 & 번개 플래시 & 팝업 이펙트 */
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-9px, 6px); }
+      30% { transform: translate(9px, -6px); }
+      45% { transform: translate(-7px, -4px); }
+      60% { transform: translate(7px, 5px); }
+      75% { transform: translate(-4px, 3px); }
+    }
+    .shake-active {
+      animation: boardShake 0.48s ease-in-out;
+    }
+
+    @keyframes flashScreen {
+      0%   { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    .lightning-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, #fef08a 0%, #f59e0b 60%, transparent 100%);
+      pointer-events: none;
+      z-index: 55;
+      animation: flashScreen 0.55s ease-out forwards;
+    }
+
+    @keyframes bannerPop {
+      0%   { transform: translate(-50%, 10px) scale(0.45); opacity: 0; }
+      18%  { transform: translate(-50%, -18px) scale(1.12); opacity: 1; }
+      82%  { transform: translate(-50%, -42px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -68px) scale(0.9); opacity: 0; }
+    }
+    .fx-banner {
+      position: fixed;
+      left: 50%;
+      top: 40%;
+      z-index: 60;
+      pointer-events: none;
+      animation: bannerPop 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes dragoniteFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50%      { transform: translateY(-6px) rotate(3deg); }
+    }
+    .dragonite-float {
+      animation: dragoniteFloat 1.5s ease-in-out infinite;
+    }
+
+    /* 관리자 패널 위에서 아래로 펑! 떨어지는 애니메이션 */
+    @keyframes adminDropSlam {
+      0% {
+        transform: translateY(-340px) scale(1.16) rotate(-2deg);
+        opacity: 0;
+        filter: brightness(1.8);
+      }
+      55% {
+        transform: translateY(14px) scale(0.95) rotate(1deg);
+        opacity: 1;
+        filter: brightness(1.35);
+      }
+      75% {
+        transform: translateY(-8px) scale(1.03) rotate(-0.5deg);
+      }
+      90% {
+        transform: translateY(3px) scale(0.99);
+      }
+      100% {
+        transform: translateY(0) scale(1) rotate(0deg);
+        opacity: 1;
+        filter: brightness(1);
+      }
+    }
+    .admin-drop-slam {
+      animation: adminDropSlam 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #board-svg-overlay {
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 p-2 sm:p-4 flex flex-col items-center">
+
+  <!-- 눈 내리는 레이어 & 이펙트 레이어 -->
+  <div id="snow-layer"></div>
+  <div id="fx-layer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+  <!-- 상단 크리스마스 헤더 -->
+  <header class="w-full max-w-7xl bg-white/95 backdrop-blur-md rounded-2xl shadow-xl px-4 py-3 mb-3 flex flex-wrap items-center justify-between gap-2.5 border-2 border-red-400">
+    <div class="flex items-center gap-3">
+      <div id="header-dragonite-icon" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-100 via-orange-100 to-red-100 border-2 border-amber-400 p-1 shadow flex items-center justify-center shrink-0"></div>
+      <div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <h1 class="font-game text-lg sm:text-2xl text-red-700 leading-tight">🎄 에너지 절약 보드게임</h1>
+          <span id="admin-active-badge" class="hidden text-[11px] font-black bg-purple-700 text-amber-300 px-2 py-0.5 rounded-full border border-amber-400">🛠️ 관리자 ON</span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-600 font-bold">망나뇽 & 크리스마스 · 사다리·미끄럼틀·아이템 대결</p>
+      </div>
+    </div>
+
+    <!-- 원클릭 모드 전환 & 맵 스킨/효과음/설정/관리자 버튼 -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button onclick="quickPreset('2p')" class="bg-red-100 hover:bg-red-200 text-red-900 font-extrabold text-xs px-2.5 py-2 rounded-xl border border-red-300 transition cursor-pointer">
+        👥 2인용
+      </button>
+      <div class="inline-flex items-center bg-emerald-100 border border-emerald-300 rounded-xl px-2 py-1.5 gap-1">
+        <span class="text-xs font-extrabold text-emerald-900">🤖 AI 대전:</span>
+        <select id="quick-ai-select" onchange="if(this.value) quickAIPreset(Number(this.value))"
+          class="bg-white text-emerald-950 font-extrabold text-xs px-1.5 py-0.5 rounded-lg border border-emerald-300 cursor-pointer focus:outline-none">
+          <option value="1">나 + AI 1명 (총 2명)</option>
+          <option value="2">나 + AI 2명 (총 3명)</option>
+          <option value="3">나 + AI 3명 (총 4명)</option>
+          <option value="4">나 + AI 4명 (총 5명)</option>
+          <option value="5">나 + AI 5명 (총 6명)</option>
+          <option value="6">AI 6명 관전 모드</option>
+        </select>
+      </div>
+      <select id="header-map-skin" onchange="changeMapSkin(this.value)" title="맵 스킨 변경"
+        class="bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-extrabold text-xs px-2.5 py-2 rounded-xl border-2 border-indigo-300 transition cursor-pointer focus:outline-none">
+        <option value="xmas">🗺️ 맵: 🎄 크리스마스</option>
+        <option value="classic">🗺️ 맵: 🎲 클래식 원판</option>
+        <option value="eco">🗺️ 맵: 🌿 친환경 에코</option>
+        <option value="neon">🗺️ 맵: 🌌 밤하늘 네온</option>
+        <option value="sakura">🗺️ 맵: 🌸 벚꽃 봄날</option>
+      </select>
+      <button onclick="toggleSnow()" id="btn-snow" class="bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-2.5 py-2 rounded-xl shadow transition cursor-pointer">
+        ❄️ 배경효과 ON
+      </button>
+      <button onclick="toggleSound()" id="btn-sound" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs px-2.5 py-2 rounded-xl border border-slate-300 transition cursor-pointer">
+        🔊 효과음 ON
+      </button>
+      <button onclick="openSetupModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3 py-2 rounded-xl shadow transition flex items-center gap-1 cursor-pointer">
+        <span>⚙️</span> 인원 · 말 · 스킨
+      </button>
+      <button onclick="handleAdminButtonClick()" id="btn-admin" class="bg-slate-800 hover:bg-slate-900 text-amber-300 font-extrabold text-xs px-3 py-2 rounded-xl shadow transition flex items-center gap-1 cursor-pointer">
+        <span>🔐</span> 관리자 모드
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 보드 & 컨트롤 패널 -->
+  <main id="main-container" class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- 왼쪽 8컬럼: 42칸 보드판 -->
+    <section id="board-panel" class="lg:col-span-8 bg-white/95 rounded-3xl p-2.5 sm:p-4 frame-xmas relative transition-all duration-300">
+      <!-- 상단 전구 & 안내 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1 text-xs font-extrabold">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+            🪜 사다리(▲): 에너지 절약 상승
+          </span>
+          <span class="inline-flex items-center gap-1 text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300">
+            🛝 미끄럼틀(▼): 에너지 낭비 하락
+          </span>
+        </div>
+        <span class="text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+          🐲 망나뇽 칸(14, 24, 36번): 응원 보너스!
+        </span>
+      </div>
+
+      <!-- 7열 x 6행 보드 그리드 + 사다리/미끄럼틀 SVG 오버레이 -->
+      <div id="board-stage" class="relative w-full aspect-[7/6.5] sm:aspect-[7/6.1] select-none">
+        <div id="board-grid" class="grid grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5 w-full h-full"></div>
+        <svg id="board-svg-overlay" class="absolute inset-0 w-full h-full z-10"></svg>
+      </div>
+    </section>
+
+    <!-- 오른쪽 4컬럼: 관리자 패널(인증 시 표시), 망나뇽 응원, 주사위/아이템, 현황 -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- 🛠️ 관리자 권한 제어 패널 (비밀번호 7649 인증 후 표시) -->
+      <div id="admin-panel" class="hidden bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white rounded-3xl p-4 shadow-2xl border-2 border-amber-400">
+        <div class="flex items-center justify-between border-b border-purple-700 pb-2 mb-3">
+          <div class="flex items-center gap-1.5">
+            <span class="text-lg">🛠️</span>
+            <h2 class="font-game text-lg text-amber-300">관리자 권한 패널 (인증됨)</h2>
+          </div>
+          <button onclick="lockAdminMode()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+            🔒 잠금
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <!-- 1. 주사위 눈 조작 & 10% 대박 강제 발동 -->
+          <div class="bg-white/10 rounded-2xl p-2.5">
+            <div class="font-bold text-amber-200 mb-1.5">1. 주사위 눈 지정 & 대박 강제 발동</div>
+            <div class="grid grid-cols-7 gap-1">
+              <button onclick="adminForceDice(1)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">1</button>
+              <button onclick="adminForceDice(2)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">2</button>
+              <button onclick="adminForceDice(3)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">3</button>
+              <button onclick="adminForceDice(4)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">4</button>
+              <button onclick="adminForceDice(5)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">5</button>
+              <button onclick="adminForceDice(6)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">6</button>
+              <button onclick="adminForceDice(8)" class="py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-red-500 text-slate-950 font-black cursor-pointer" title="10% 대박 8칸 강제 발동">⚡8</button>
+            </div>
+          </div>
+
+          <!-- 2. 말 위치 강제 순간이동 -->
+          <div class="bg-white/10 rounded-2xl p-2.5">
+            <div class="font-bold text-amber-200 mb-1.5">2. 말 위치 강제 이동 (1~42번)</div>
+            <div class="grid grid-cols-12 gap-1.5">
+              <select id="admin-target-player" onchange="syncAdminPieceSelect()" class="col-span-5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-white font-bold"></select>
+              <select id="admin-target-piece" class="col-span-3 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-white font-bold"></select>
+              <input id="admin-target-tile" type="number" min="1" max="42" value="42" class="col-span-2 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-center text-white font-bold" />
+              <button onclick="adminTeleportPiece()" class="col-span-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold rounded-lg cursor-pointer">이동</button>
+            </div>
+          </div>
+
+          <!-- 3. 아이템 지급 & 턴/승리 제어 -->
+          <div class="bg-white/10 rounded-2xl p-2.5">
+            <div class="font-bold text-amber-200 mb-1.5">3. 선택 플레이어 아이템 & 턴 제어</div>
+            <div class="grid grid-cols-4 gap-1 mb-1.5">
+              <button onclick="adminGiveItem('swap')" class="py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 font-bold cursor-pointer">+🔄바꾸기</button>
+              <button onclick="adminGiveItem('ban')" class="py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 font-bold cursor-pointer">+🚫금지</button>
+              <button onclick="adminGiveItem('boost10')" class="py-1.5 rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 font-extrabold cursor-pointer">+⚡8칸</button>
+              <button onclick="adminGiveItem('all')" class="py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 font-bold cursor-pointer">전체+3</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="adminToggleSkip(1)" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold cursor-pointer">🚫금지 +1턴</button>
+              <button onclick="adminForceNextTurn()" class="py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold cursor-pointer">⏭️ 다음 턴</button>
+              <button onclick="adminInstantWin()" class="py-1.5 rounded-lg bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-950 font-black cursor-pointer">🏆 즉시 우승</button>
+            </div>
+          </div>
+
+          <!-- 4. 관리자 전용 특수 스킬 -->
+          <div class="bg-purple-900/50 border border-purple-500/50 rounded-2xl p-2.5">
+            <div class="font-bold text-amber-300 mb-1.5">4. ⚡ 관리자 전용 특수 스킬</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="adminSkillResetAll()" class="py-1.5 px-2 rounded-lg bg-rose-700 hover:bg-rose-600 font-extrabold cursor-pointer">☄️ 전원 1번 출발 리셋</button>
+              <button onclick="adminSkillShuffleAll()" class="py-1.5 px-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-extrabold cursor-pointer">🌪️ 전원 위치 셔플</button>
+              <button id="btn-admin-always8" onclick="adminToggleAlways8()" class="py-1.5 px-2 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer">⚡ 100% 대박 모드: OFF</button>
+              <button onclick="adminSkillPushBack()" class="py-1.5 px-2 rounded-lg bg-orange-600 hover:bg-orange-500 font-extrabold cursor-pointer">💥 선택 대상 5칸 후퇴</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 망아뇽(Dragonite) 크리스마스 응원 카드 -->
+      <div class="bg-gradient-to-r from-red-50 via-amber-50 to-emerald-50 rounded-2xl p-3 shadow-md border-2 border-amber-300 flex items-center gap-3">
+        <div id="dragonite-mascot-slot" class="w-16 h-16 shrink-0 bg-white rounded-2xl p-1 shadow border-2 border-orange-300 dragonite-float flex items-center justify-center"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="font-game text-base text-orange-700">🐲 망나뇽의 크리스마스 응원!</span>
+          </div>
+          <p id="dragonite-speech" class="text-xs font-bold text-slate-700 leading-snug">
+            "메리 크리스마스! 주사위를 굴릴 때마다 10% 확률로 8칸 초고속 질주가 발동된다구! 🎄⚡"
+          </p>
+        </div>
+      </div>
+
+      <!-- 주사위 굴리기 & 3종 아이템 카드 -->
+      <div class="bg-white/95 rounded-3xl shadow-lg p-4 border-2 border-red-200">
+        <div class="flex items-center justify-between mb-2">
+          <span id="turn-badge" class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-red-100 text-red-800 border border-red-300">
+            플레이어 1 차례
+          </span>
+          <span id="game-meta-badge" class="text-xs font-bold text-slate-500">
+            2명 · 각 말 2개
+          </span>
+        </div>
+
+        <div id="action-prompt" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-center text-xs sm:text-sm font-bold text-slate-800 mb-3 min-h-[2.8rem] flex items-center justify-center">
+          주사위를 굴리거나 아이템을 사용해 주세요!
+        </div>
+
+        <!-- 주사위 버튼 + 말 선택 영역 -->
+        <div class="flex items-center gap-3 mb-3">
+          <button id="roll-btn" onclick="handleRollDice()" class="flex flex-col items-center justify-center w-26 h-26 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-gradient-to-br from-red-600 via-rose-500 to-emerald-600 hover:brightness-110 active:scale-95 text-white shadow-lg transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+            <div id="dice-face" class="text-5xl mb-1 drop-shadow">🎲</div>
+            <span id="dice-label" class="text-xs font-extrabold bg-black/25 px-2.5 py-0.5 rounded-full">주사위 굴리기</span>
+          </button>
+
+          <div id="token-choice-box" class="flex-1 flex flex-col gap-1.5 max-h-28 overflow-y-auto pr-0.5">
+            <div class="text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+              👈 <b>주사위 굴리기</b> 또는<br>아래 <b>아이템</b>을 선택하세요!
+            </div>
+          </div>
+        </div>
+
+        <!-- 🎁 3종 아이템 바 -->
+        <div class="border-t pt-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-slate-700">🎁 보유 아이템 <span class="text-[10px] font-normal text-slate-400">(주사위 굴리기 전 사용)</span></span>
+            <span class="text-[10px] font-extrabold text-amber-600">⚡ 매 주사위 10% 자동 8칸!</span>
+          </div>
+          <div id="items-bar" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 말판 이벤트 메시지 배너 -->
+      <div id="event-banner" class="hidden rounded-2xl p-3 shadow-md border-2 transition-all">
+        <div class="flex items-center gap-3">
+          <div id="event-illust" class="w-12 h-12 shrink-0 rounded-xl bg-white/95 flex items-center justify-center p-1 shadow-xs"></div>
+          <div class="flex-1 min-w-0">
+            <div id="event-title" class="font-extrabold text-xs sm:text-sm"></div>
+            <div id="event-desc" class="text-xs font-bold opacity-90 mt-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 참가자 현황 카드 -->
+      <div class="bg-white/95 rounded-3xl shadow-md p-3.5 border border-slate-200">
+        <h3 class="font-game text-base text-slate-800 mb-2 flex items-center gap-1.5">
+          <span>📋</span> 참가자 및 말 위치 현황
+        </h3>
+        <div id="players-status-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 실시간 게임 기록 로그 -->
+      <div class="bg-white/95 rounded-3xl shadow-md p-3.5 border border-slate-200">
+        <h3 class="font-game text-sm text-slate-700 mb-1.5 flex items-center gap-1.5">
+          <span>📜</span> 실시간 진행 기록
+        </h3>
+        <div id="game-log" class="space-y-1 max-h-36 overflow-y-auto text-[11px] font-medium pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ⚙️ 인원 · 말 개수 · 맵/말 스킨 맞춤 설정 모달 -->
+  <div id="setup-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border-4 border-emerald-500 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h2 class="font-game text-2xl text-emerald-800 flex items-center gap-2">
+          <span>⚙️</span> 인원 · 말 모양 · 스킨 설정
+        </h2>
+        <button onclick="closeSetupModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1.5">1. 참여 인원수 선택 (1~6명)</label>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button type="button" onclick="setSetupPlayerCount(1)" class="pc-btn py-2 rounded-xl font-extrabold border-2">1명</button>
+              <button type="button" onclick="setSetupPlayerCount(2)" class="pc-btn py-2 rounded-xl font-extrabold border-2">2명</button>
+              <button type="button" onclick="setSetupPlayerCount(3)" class="pc-btn py-2 rounded-xl font-extrabold border-2">3명</button>
+              <button type="button" onclick="setSetupPlayerCount(4)" class="pc-btn py-2 rounded-xl font-extrabold border-2">4명</button>
+              <button type="button" onclick="setSetupPlayerCount(5)" class="pc-btn py-2 rounded-xl font-extrabold border-2">5명</button>
+              <button type="button" onclick="setSetupPlayerCount(6)" class="pc-btn py-2 rounded-xl font-extrabold border-2">6명</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-extrabold text-slate-700 mb-1.5">2. 1인당 말 개수 (1~6개)</label>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button type="button" onclick="setSetupTokenCount(1)" class="tc-btn py-2 rounded-xl font-extrabold border-2">1개</button>
+              <button type="button" onclick="setSetupTokenCount(2)" class="tc-btn py-2 rounded-xl font-extrabold border-2">2개</button>
+              <button type="button" onclick="setSetupTokenCount(3)" class="tc-btn py-2 rounded-xl font-extrabold border-2">3개</button>
+              <button type="button" onclick="setSetupTokenCount(4)" class="tc-btn py-2 rounded-xl font-extrabold border-2">4개</button>
+              <button type="button" onclick="setSetupTokenCount(5)" class="tc-btn py-2 rounded-xl font-extrabold border-2">5개</button>
+              <button type="button" onclick="setSetupTokenCount(6)" class="tc-btn py-2 rounded-xl font-extrabold border-2">6개</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-extrabold text-slate-700 mb-1.5">3. 맵(보드판) 스킨 테마 선택 (5종)</label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="map-skin-select-grid"></div>
+        </div>
+
+        <div>
+          <label class="block font-extrabold text-slate-700 mb-1.5">4. 말 스킨 테마 선택 (6종)</label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="skin-select-grid"></div>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="font-extrabold text-slate-700">5. 참가자별 이름 · 사람/컴퓨터 AI · 말 모양 · 색깔</label>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setAllSetupHumans()" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-[11px] border border-sky-300 cursor-pointer">👤 모두 사람</button>
+              <button type="button" onclick="setVsAIMode()" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[11px] border border-emerald-300 cursor-pointer">🤖 1번만 사람 · 나머지 AI</button>
+            </div>
+          </div>
+          <div id="setup-players-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <button onclick="applySetupAndStart()" class="mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-emerald-600 hover:brightness-110 text-white font-extrabold text-base shadow-lg transition cursor-pointer">
+        🎲 이 설정으로 새 게임 시작하기!
+      </button>
+    </div>
+  </div>
+
+  <!-- 🔐 관리자 비밀번호 입력 모달 (비밀번호: 7649609) -->
+  <div id="admin-auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 text-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-amber-400 text-center">
+      <div class="text-4xl mb-2">🔐</div>
+      <h2 class="font-game text-2xl text-amber-300 mb-1">관리자 권한 인증</h2>
+      <p class="text-xs text-slate-300 mb-4">관리자 비밀번호를 입력하세요. (5회 오류 시 30초 잠금)</p>
+      <input id="admin-password-input" type="password" maxlength="12" onkeydown="if(event.key==='Enter') verifyAdminPassword()"
+        class="w-full text-center text-2xl tracking-widest font-black bg-slate-800 border-2 border-slate-600 focus:border-amber-400 rounded-2xl py-2.5 mb-2 text-amber-300 focus:outline-none disabled:opacity-40"
+        placeholder="•••••••" />
+      <p id="admin-auth-error" class="text-xs text-rose-400 font-bold min-h-[1.4rem] mb-3"></p>
+      <div class="flex gap-2">
+        <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-xs cursor-pointer">취소</button>
+        <button id="admin-verify-btn" onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs cursor-pointer disabled:opacity-40 disabled:pointer-events-none">인증하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏆 승리 축하 모달 -->
+  <div id="victory-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-amber-400">
+      <div class="text-6xl mb-3 animate-bounce">🏆</div>
+      <h2 id="winner-title" class="font-game text-3xl text-red-700 mb-2">플레이어 1 우승!</h2>
+      <p id="winner-desc" class="text-sm text-slate-600 mb-6">
+        모든 말이 42번 도착 칸에 무사히 골인했습니다!
+      </p>
+      <div class="flex gap-2">
+        <button onclick="restartSameSettings()" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition cursor-pointer">
+          🔄 같은 설정으로 다시하기
+        </button>
+        <button onclick="openSetupModal()" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow transition cursor-pointer">
+          ⚙️ 인원/말 다시 설정
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 1. Web Audio API 효과음 합성기 (외부 오디오 URL 없이 100% 자체 생성)
+     */
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playSfx(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'step') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(720, now + 0.07);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'dice') {
+          osc.type = 'triangle';
+          [420, 560, 720, 960].forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.045));
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'ladder') {
+          osc.type = 'triangle';
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.085));
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'slide') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(500, now);
+          osc.frequency.exponentialRampToValueAtTime(130, now + 0.45);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        } else if (type === 'jackpot') {
+          osc.type = 'square';
+          [587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.065));
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        } else if (type === 'item') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.22);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else if (type === 'dragonite') {
+          osc.type = 'triangle';
+          [440, 554.37, 659.25, 880].forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.075));
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        }
+      } catch (err) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btn-sound').textContent = soundOn ? '🔊 효과음 ON' : '🔇 효과음 OFF';
+    }
+
+    /**
+     * 2. 맵 스킨 테마 정의 & 배경 파티클 효과 (눈 / 꽃잎 / 별빛)
+     */
+    const MAP_SKINS = {
+      xmas: {
+        id: 'xmas',
+        name: '🎄 크리스마스',
+        desc: '성탄 레드·그린·스노우·골드',
+        bodyBg: 'radial-gradient(circle at top, #14532d 0%, #7f1d1d 55%, #0f172a 100%)',
+        panelBg: 'bg-white/95',
+        frameClass: 'frame-xmas',
+        tileClasses: ['tile-xmas-red', 'tile-xmas-green', 'tile-xmas-white', 'tile-xmas-gold'],
+        particles: ['❄️', '❅', '✨', '🎄'],
+        previewColors: ['#ef4444', '#16a34a', '#f8fafc', '#f59e0b']
+      },
+      classic: {
+        id: 'classic',
+        name: '🎲 클래식 원판',
+        desc: '사진 속 주황·초록·하늘·노랑',
+        bodyBg: 'radial-gradient(circle at top, #0369a1 0%, #1d4ed8 55%, #1e293b 100%)',
+        panelBg: 'bg-white/95',
+        frameClass: 'frame-classic',
+        tileClasses: ['tile-classic-orange', 'tile-classic-green', 'tile-classic-sky', 'tile-classic-yellow'],
+        particles: [],
+        previewColors: ['#fb923c', '#4ade80', '#38bdf8', '#facc15']
+      },
+      eco: {
+        id: 'eco',
+        name: '🌿 친환경 에코',
+        desc: '싱그러운 숲과 자연의 색감',
+        bodyBg: 'radial-gradient(circle at top, #065f46 0%, #15803d 55%, #14532d 100%)',
+        panelBg: 'bg-emerald-50/95',
+        frameClass: 'frame-eco',
+        tileClasses: ['tile-eco-mint', 'tile-eco-leaf', 'tile-eco-cream', 'tile-eco-earth'],
+        particles: ['🍃', '🌱', '✨', '🍀'],
+        previewColors: ['#34d399', '#a3e635', '#fef08a', '#fbbf24']
+      },
+      neon: {
+        id: 'neon',
+        name: '🌌 밤하늘 네온',
+        desc: '다크 보드 위 사이버 네온 빛',
+        bodyBg: 'radial-gradient(circle at top, #090d16 0%, #1e1b4b 55%, #020617 100%)',
+        panelBg: 'bg-slate-900/95',
+        frameClass: 'frame-neon',
+        tileClasses: ['tile-neon-cyan', 'tile-neon-magenta', 'tile-neon-emerald', 'tile-neon-gold'],
+        particles: ['✨', '⭐', '💫', '⚡'],
+        previewColors: ['#22d3ee', '#e879f9', '#34d399', '#facc15']
+      },
+      sakura: {
+        id: 'sakura',
+        name: '🌸 벚꽃 봄날',
+        desc: '화사한 핑크·피치·라벤더',
+        bodyBg: 'radial-gradient(circle at top, #be185d 0%, #9d174d 50%, #3b0764 100%)',
+        panelBg: 'bg-pink-50/95',
+        frameClass: 'frame-sakura',
+        tileClasses: ['tile-sakura-pink', 'tile-sakura-peach', 'tile-sakura-cream', 'tile-sakura-lavender'],
+        particles: ['🌸', '💮', '✨', '🌷'],
+        previewColors: ['#f472b6', '#fb923c', '#fdf2f8', '#c084fc']
+      }
+    };
+
+    let currentMapSkinId = 'xmas';
+    let snowOn = true;
+
+    function changeMapSkin(skinId) {
+      if (!MAP_SKINS[skinId]) return;
+      currentMapSkinId = skinId;
+      setupConfig.mapSkinId = skinId;
+
+      const skin = MAP_SKINS[skinId];
+      document.body.style.background = skin.bodyBg;
+
+      const boardPanel = document.getElementById('board-panel');
+      if (boardPanel) {
+        boardPanel.className = `lg:col-span-8 ${skin.panelBg} rounded-3xl p-2.5 sm:p-4 ${skin.frameClass} relative transition-all duration-300`;
+      }
+
+      const headerSelect = document.getElementById('header-map-skin');
+      if (headerSelect) headerSelect.value = skinId;
+
+      renderSnowflakes();
+      renderBoard();
+      addLog(`🗺️ 맵 스킨이 [${skin.name}] 테마로 변경되었습니다.`);
+    }
+
+    function renderSnowflakes() {
+      const layer = document.getElementById('snow-layer');
+      layer.innerHTML = '';
+      const skin = MAP_SKINS[currentMapSkinId] || MAP_SKINS.xmas;
+      if (!snowOn || !skin.particles || skin.particles.length === 0) return;
+      const icons = skin.particles;
+      for (let i = 0; i < 28; i++) {
+        const el = document.createElement('span');
+        el.className = 'snowflake';
+        el.textContent = icons[i % icons.length];
+        el.style.left = (Math.random() * 100) + 'vw';
+        el.style.fontSize = (11 + Math.random() * 13) + 'px';
+        el.style.animationDuration = (6 + Math.random() * 8) + 's';
+        el.style.animationDelay = (-Math.random() * 10) + 's';
+        layer.appendChild(el);
+      }
+    }
+
+    function toggleSnow() {
+      snowOn = !snowOn;
+      const btn = document.getElementById('btn-snow');
+      btn.textContent = snowOn ? '❄️ 배경효과 ON' : '☁️ 배경효과 OFF';
+      btn.className = snowOn
+        ? 'bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs px-2.5 py-2 rounded-xl shadow transition cursor-pointer'
+        : 'bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-xs px-2.5 py-2 rounded-xl transition cursor-pointer';
+      renderSnowflakes();
+    }
+
+    function triggerVisualEffect(title, subtitle, gradientClass = 'from-amber-400 via-orange-500 to-red-600', options = {}) {
+      const fxLayer = document.getElementById('fx-layer');
+
+      if (options.shake) {
+        const main = document.getElementById('main-container');
+        main.classList.remove('shake-active');
+        void main.offsetWidth;
+        main.classList.add('shake-active');
+      }
+
+      if (options.flash) {
+        const flash = document.createElement('div');
+        flash.className = 'lightning-flash';
+        fxLayer.appendChild(flash);
+        setTimeout(() => flash.remove(), 600);
+      }
+
+      const banner = document.createElement('div');
+      banner.className = `fx-banner px-6 py-4 rounded-3xl bg-gradient-to-r ${gradientClass} text-white shadow-2xl border-4 border-white text-center`;
+      banner.innerHTML = `
+        <div class="font-game text-2xl sm:text-3xl drop-shadow">${title}</div>
+        ${subtitle ? `<div class="text-xs sm:text-sm font-extrabold mt-1 bg-black/25 px-3 py-0.5 rounded-full">${subtitle}</div>` : ''}
+      `;
+      fxLayer.appendChild(banner);
+      setTimeout(() => banner.remove(), 1800);
+
+      const particles = ['⚡', '✨', '🎄', '🎁', '⭐', '🐲', '❄️'];
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        p.textContent = particles[i % particles.length];
+        p.style.position = 'fixed';
+        p.style.left = '50%';
+        p.style.top = '45%';
+        p.style.fontSize = (18 + Math.random() * 14) + 'px';
+        p.style.transition = 'all 1.05s cubic-bezier(0.16, 1, 0.3, 1)';
+        p.style.zIndex = '60';
+        fxLayer.appendChild(p);
+
+        const angle = (Math.PI * 2 * i) / 20;
+        const radius = 95 + Math.random() * 170;
+        requestAnimationFrame(() => {
+          p.style.transform = `translate(${Math.cos(angle) * radius}px, ${Math.sin(angle) * radius}px) scale(0.35) rotate(360deg)`;
+          p.style.opacity = '0';
+        });
+        setTimeout(() => p.remove(), 1100);
+      }
+    }
+
+    function triggerDiceRollEffect(rollVal, isJackpot) {
+      const fxLayer = document.getElementById('fx-layer');
+      const rollBtn = document.getElementById('roll-btn');
+      if (!fxLayer || !rollBtn) return;
+
+      const rect = rollBtn.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      // 1. 주사위 버튼 중심 충격파 링 2겹
+      [0, 110].forEach(delay => {
+        setTimeout(() => {
+          const ring = document.createElement('div');
+          ring.className = 'dice-shockwave';
+          ring.style.left = `${cx}px`;
+          ring.style.top = `${cy}px`;
+          if (isJackpot) {
+            ring.style.borderColor = '#ef4444';
+          }
+          fxLayer.appendChild(ring);
+          setTimeout(() => ring.remove(), 700);
+        }, delay);
+      });
+
+      // 2. 주사위 눈 결과 팝업 배지
+      const badge = document.createElement('div');
+      badge.className = `dice-result-pop px-4 py-2 rounded-2xl border-4 border-white shadow-2xl text-white font-game text-xl sm:text-2xl ${
+        isJackpot
+          ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-red-600'
+          : 'bg-gradient-to-r from-emerald-500 to-sky-600'
+      }`;
+      badge.style.left = `${cx}px`;
+      badge.style.top = `${cy - 20}px`;
+      badge.textContent = isJackpot ? '⚡ 대박 8칸! ⚡' : `🎲 ${rollVal}칸!`;
+      fxLayer.appendChild(badge);
+      setTimeout(() => badge.remove(), 1000);
+
+      // 3. 주사위 주변으로 튀어 오르는 별빛/주사위 파티클
+      const icons = isJackpot ? ['⚡', '🔥', '✨', '⭐', '🐲'] : ['🎲', '✨', '⭐', '❄️', '🎄'];
+      for (let i = 0; i < 14; i++) {
+        const spark = document.createElement('div');
+        spark.textContent = icons[i % icons.length];
+        spark.style.position = 'fixed';
+        spark.style.left = `${cx}px`;
+        spark.style.top = `${cy}px`;
+        spark.style.fontSize = (15 + Math.random() * 11) + 'px';
+        spark.style.transition = 'all 0.7s cubic-bezier(0.16, 1, 0.3, 1)';
+        spark.style.zIndex = '61';
+        fxLayer.appendChild(spark);
+
+        const angle = (Math.PI * 2 * i) / 14;
+        const dist = 65 + Math.random() * 90;
+        requestAnimationFrame(() => {
+          spark.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.3) rotate(240deg)`;
+          spark.style.opacity = '0';
+        });
+        setTimeout(() => spark.remove(), 750);
+      }
+    }
+
+    /**
+     * 3. 포켓몬 망나뇽(Dragonite) & 전 칸(1~42번) 전용 SVG 일러스트
+     */
+    const DRAGONITE_SVG = (c = '#fb923c', d = '#c2410c') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <!-- 날개 -->
+        <path d="M16 28 C4 20, 4 36, 16 38 Z" fill="#14b8a6" stroke="#0f766e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M48 28 C60 20, 60 36, 48 38 Z" fill="#14b8a6" stroke="#0f766e" stroke-width="2" stroke-linejoin="round"/>
+        <!-- 꼬리 -->
+        <path d="M44 48 Q58 50 56 40 Q50 42 44 42 Z" fill="${c}" stroke="${d}" stroke-width="2"/>
+        <!-- 몸통 & 머리 (선택 색상 반영) -->
+        <ellipse cx="32" cy="42" rx="15" ry="15" fill="${c}" stroke="${d}" stroke-width="2.2"/>
+        <circle cx="32" cy="22" r="12" fill="${c}" stroke="${d}" stroke-width="2.2"/>
+        <!-- 머리 위 작은 뿔 & 양옆 곡선 더듬이 -->
+        <polygon points="32,4 29,11 35,11" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
+        <path d="M24 12 Q16 4 13 10" fill="none" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M40 12 Q48 4 51 10" fill="none" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 크림색 줄무늬 배 -->
+        <ellipse cx="32" cy="43" rx="10" ry="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <path d="M23 39 H41 M22 44 H42 M24 49 H40" stroke="#d97706" stroke-width="1.4"/>
+        <!-- 다정한 눈 & 미소 -->
+        <circle cx="27.5" cy="20" r="2.3" fill="#1e293b"/>
+        <circle cx="36.5" cy="20" r="2.3" fill="#1e293b"/>
+        <circle cx="26.8" cy="19.3" r="0.8" fill="#ffffff"/>
+        <circle cx="35.8" cy="19.3" r="0.8" fill="#ffffff"/>
+        <ellipse cx="32" cy="25.5" rx="6" ry="3.8" fill="${c}" opacity="0.85"/>
+        <path d="M28.5 26 Q32 29 35.5 26" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    const TILE_SVGS = {
+      startSanta: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="26" r="12" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/><path d="M11 22L24 6L37 22Z" fill="#dc2626" stroke="#991b1b" stroke-width="2"/><circle cx="24" cy="6" r="3.2" fill="#fff"/><path d="M12 28C12 37 36 37 36 28Z" fill="#fff"/><circle cx="20" cy="23" r="1.8" fill="#1e293b"/><circle cx="28" cy="23" r="1.8" fill="#1e293b"/></svg>`,
+      xmasTree: `<svg viewBox="0 0 48 48" class="w-full h-full"><polygon points="24,5 10,22 17,22 8,35 40,35 31,22 38,22" fill="#16a34a" stroke="#14532d" stroke-width="2"/><rect x="20" y="35" width="8" height="8" fill="#78350f"/><circle cx="24" cy="5" r="3.2" fill="#facc15"/><circle cx="18" cy="27" r="2.2" fill="#ef4444"/><circle cx="29" cy="30" r="2.2" fill="#38bdf8"/></svg>`,
+      giftBox: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="10" y="18" width="28" height="22" rx="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><rect x="8" y="13" width="32" height="6" rx="2" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/><rect x="21" y="13" width="6" height="27" fill="#facc15"/><path d="M24 13C19 7 14 9 17 13M24 13C29 7 34 9 31 13" fill="none" stroke="#eab308" stroke-width="2.5"/></svg>`,
+      snowman: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="32" r="10" fill="#fff" stroke="#64748b" stroke-width="2"/><circle cx="24" cy="17" r="7" fill="#fff" stroke="#64748b" stroke-width="2"/><polygon points="24,17 33,19 24,20" fill="#f97316"/><circle cx="21.5" cy="15" r="1.6" fill="#1e293b"/><circle cx="26.5" cy="15" r="1.6" fill="#1e293b"/><path d="M16 24H32" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/></svg>`,
+      temp20: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="5" y="10" width="38" height="28" rx="6" fill="#fff" stroke="#15803d" stroke-width="3"/><text x="24" y="29" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d">20℃</text></svg>`,
+      solar: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="37" cy="11" r="6" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><polygon points="6,39 14,20 34,20 28,39" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><line x1="21" y1="20" x2="17" y2="39" stroke="#93c5fd" stroke-width="1.5"/><line x1="10" y1="29" x2="31" y2="29" stroke="#93c5fd" stroke-width="1.5"/></svg>`,
+      windowHeat: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="8" y="8" width="32" height="32" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"/><line x1="24" y1="8" x2="24" y2="40" stroke="#0369a1" stroke-width="2.5"/><path d="M13 29Q24 20 35 29" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><path d="M16 20Q24 13 32 20" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      oilCo2: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 7C24 7 12 21 12 31C12 37.6 17.4 43 24 43C30.6 43 36 37.6 36 31C36 21 24 7 24 7Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><circle cx="20" cy="30" r="2.2" fill="#fff"/><circle cx="28" cy="30" r="2.2" fill="#fff"/><path d="M20 36Q24 33 28 36" stroke="#fff" stroke-width="2" fill="none"/></svg>`,
+      dragonite: DRAGONITE_SVG('#fb923c', '#c2410c'),
+      campaign: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="15" cy="13" r="4.5" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/><circle cx="33" cy="13" r="4.5" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/><rect x="10" y="20" width="28" height="15" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/><text x="24" y="31" text-anchor="middle" font-size="9.5" font-weight="900" fill="#854d0e">절약!</text></svg>`,
+      bulbWaste: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 9C17.5 9 13 13.8 13 19.5C13 23.5 15.2 26.8 18 29V33H30V29C32.8 26.8 35 23.5 35 19.5C35 13.8 30.5 9 24 9Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/><rect x="19" y="34" width="10" height="6" rx="2" fill="#64748b"/><line x1="24" y1="2" x2="24" y2="6" stroke="#eab308" stroke-width="2.5"/><line x1="8" y1="12" x2="11" y2="14" stroke="#eab308" stroke-width="2.5"/><line x1="40" y1="12" x2="37" y2="14" stroke="#eab308" stroke-width="2.5"/></svg>`,
+      ecoBadge: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="17" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><path d="M16 29C16 19 25 14 34 15C33 24 28 32 18 32" fill="#22c55e" stroke="#15803d" stroke-width="2"/><path d="M15 34L26 22" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      car: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M10 26L15 16H33L38 26H42V35H6V26H10Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><rect x="16" y="18" width="16" height="7" rx="1.5" fill="#e0f2fe"/><circle cx="15" cy="36" r="5" fill="#1e293b"/><circle cx="33" cy="36" r="5" fill="#1e293b"/></svg>`,
+      globe: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="16" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/><path d="M15 17C19 15 23 19 21 24C19 28 24 33 29 31C33 29 35 23 31 18" fill="#4ade80" stroke="#15803d" stroke-width="2"/></svg>`,
+      bicycle: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="13" cy="32" r="7" fill="none" stroke="#1e293b" stroke-width="3"/><circle cx="35" cy="32" r="7" fill="none" stroke="#1e293b" stroke-width="3"/><path d="M13 32L21 20H30L35 32M21 20L25 32H13" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+      factory: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M8 40V22L18 28V22L28 28V16H38V40H8Z" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/><circle cx="33" cy="10" r="3.5" fill="#94a3b8"/><circle cx="38" cy="6" r="4" fill="#cbd5e1"/></svg>`,
+      tvWaste: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="8" y="12" width="32" height="22" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2.5"/><rect x="11" y="15" width="26" height="16" fill="#38bdf8"/><path d="M18 39H30M24 34V39" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/></svg>`,
+      windTurbine: `<svg viewBox="0 0 48 48" class="w-full h-full"><line x1="24" y1="20" x2="24" y2="41" stroke="#334155" stroke-width="3"/><path d="M24 20L24 7L28 18Z" fill="#fff" stroke="#0284c7" stroke-width="1.5"/><path d="M24 20L36 27L25 24Z" fill="#fff" stroke="#0284c7" stroke-width="1.5"/><path d="M24 20L12 27L22 23Z" fill="#fff" stroke="#0284c7" stroke-width="1.5"/><circle cx="24" cy="20" r="2.5" fill="#0284c7"/></svg>`,
+      waterDrop: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 7C24 7 12 21 12 30C12 36.6 17.4 42 24 42C30.6 42 36 36.6 36 30C36 21 24 7 24 7Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/><path d="M18 30C18 33.5 20.5 36 24 36" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      plugOff: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="14" y="18" width="20" height="14" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="2"/><line x1="19" y1="10" x2="19" y2="18" stroke="#1e293b" stroke-width="3"/><line x1="29" y1="10" x2="29" y2="18" stroke="#1e293b" stroke-width="3"/><path d="M24 32V41" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>`,
+      bell: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 8C16 8 12 14 12 23L9 32H39L36 23C36 14 32 8 24 8Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/><circle cx="24" cy="36" r="4" fill="#ca8a04"/></svg>`,
+      trophy: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M14 10H34V21C34 27 29.5 31 24 31C18.5 31 14 27 14 21V10Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/><path d="M14 13H9C9 19 11 22 14 22M34 13H39C39 19 37 22 34 22" fill="none" stroke="#a16207" stroke-width="2.5"/><path d="M24 31V38M17 39H31" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/></svg>`
+    };
+
+    /**
+     * 4. 1~42번 전체 보드 타일 데이터 (사진 속 정확한 문구 + 전 칸 일러스트)
+     */
+    const TOTAL_TILES = 42;
+    const COLS = 7;
+    const ROWS = 6;
+
+    const BOARD_TILES = {
+      1:  { text: '출발', illust: 'startSanta' },
+      2:  { illust: 'xmasTree' },
+      3:  { illust: 'giftBox' },
+      4:  { text: '적정 온도 20℃ 유지', illust: 'temp20', ladderTo: 11 },
+      5:  { illust: 'snowman' },
+      6:  { illust: 'waterDrop' },
+      7:  { illust: 'bell' },
+      8:  { text: '태양광 에너지 이용', illust: 'solar', ladderTo: 19 },
+      9:  { text: '창문 열고 난방', illust: 'windowHeat', slideTo: 6 },
+      10: { illust: 'plugOff' },
+      11: { illust: 'xmasTree' },
+      12: { text: '석유 에너지 이산화탄소', illust: 'oilCo2', slideTo: 3 },
+      13: { illust: 'giftBox' },
+      14: { text: '망나뇽의 응원! +3칸 또는 선물', illust: 'dragonite', dragoniteTile: true },
+      15: { text: '에너지 절약 캠페인', illust: 'campaign', ladderTo: 28 },
+      16: { illust: 'windTurbine' },
+      17: { illust: 'startSanta' },
+      18: { text: '빈방 조명 켜둠', illust: 'bulbWaste', slideTo: 11 },
+      19: { illust: 'xmasTree' },
+      20: { illust: 'snowman' },
+      21: { illust: 'bell' },
+      22: { text: '친환경 제품 이용', illust: 'ecoBadge', ladderTo: 35 },
+      23: { illust: 'giftBox' },
+      24: { text: '망나뇽의 응원! +3칸 또는 선물', illust: 'dragonite', dragoniteTile: true },
+      25: { illust: 'xmasTree' },
+      26: { text: '가까운 거리 자동차', illust: 'car', slideTo: 17 },
+      27: { illust: 'waterDrop' },
+      28: { illust: 'startSanta' },
+      29: { illust: 'plugOff' },
+      30: { text: '여러 나라 협력 해결', illust: 'globe', ladderTo: 41 },
+      31: { illust: 'snowman' },
+      32: { text: '걷거나 자전거 이용', illust: 'bicycle', slideTo: 25 },
+      33: { illust: 'xmasTree' },
+      34: { illust: 'giftBox' },
+      35: { illust: 'bell' },
+      36: { text: '망나뇽의 응원! +3칸 또는 선물', illust: 'dragonite', dragoniteTile: true },
+      37: { text: '공장 에너지 과소비 기계', illust: 'factory', slideTo: 34 },
+      38: { illust: 'windTurbine' },
+      39: { illust: 'startSanta' },
+      40: { text: '보지 않는 텔레비전 켜둠', illust: 'tvWaste', slideTo: 31 },
+      41: { illust: 'xmasTree' },
+      42: { text: '도착', illust: 'trophy' }
+    };
+
+    /**
+     * 5. 일반 보드게임 말 모양 (망나뇽, 마크 스티브, 어몽어스, 피카츄, 마샤 등 15종) & 스킨 (6종)
+     */
+    const STEVE_SVG = (c = '#06b6d4', d = '#0e7490') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <!-- 네모난 얼굴 & 머리카락 -->
+        <rect x="14" y="10" width="36" height="36" rx="3" fill="#d99b72" stroke="#5c3a21" stroke-width="2.5"/>
+        <path d="M14 10 H50 V22 H44 V18 H20 V22 H14 Z" fill="#4a2e1b"/>
+        <!-- 눈 & 수염/입 -->
+        <rect x="19" y="24" width="5" height="4" fill="#ffffff"/>
+        <rect x="24" y="24" width="4" height="4" fill="#3b2f8c"/>
+        <rect x="36" y="24" width="4" height="4" fill="#3b2f8c"/>
+        <rect x="40" y="24" width="5" height="4" fill="#ffffff"/>
+        <rect x="28" y="29" width="8" height="4" fill="#9c6344"/>
+        <path d="M24 34 H28 V38 H36 V34 H40 V41 H24 Z" fill="#5c3a21"/>
+        <!-- 상의 (선택 색상 반영) -->
+        <rect x="18" y="46" width="28" height="12" rx="2" fill="${c}" stroke="${d}" stroke-width="2.2"/>
+      </svg>
+    `;
+
+    const AMONGUS_SVG = (color = '#ef4444', dark = '#991b1b') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <!-- 산소통 배낭 -->
+        <rect x="10" y="22" width="10" height="24" rx="5" fill="${dark}" stroke="#0f172a" stroke-width="2.5"/>
+        <!-- 크루원 몸통과 다리 -->
+        <path d="M20 18 C20 9, 46 9, 46 18 V52 C46 55, 39 55, 39 52 V45 H31 V52 C31 55, 22 55, 22 52 Z" fill="${color}" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- 고글 바이저 -->
+        <rect x="28" y="18" width="22" height="13" rx="6.5" fill="#bae6fd" stroke="#0f172a" stroke-width="2.5"/>
+        <rect x="32" y="20" width="12" height="4" rx="2" fill="#ffffff" opacity="0.85"/>
+      </svg>
+    `;
+
+    const PIKACHU_SVG = (c = '#facc15', d = '#854d0e') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <!-- 뾰족한 귀 & 검은 끝 -->
+        <path d="M22 22 L12 6 L27 17 Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="12,6 16,12 19,10" fill="#1e293b"/>
+        <path d="M42 22 L52 6 L37 17 Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="52,6 48,12 45,10" fill="#1e293b"/>
+        <!-- 번개 꼬리 -->
+        <path d="M45 48 L56 42 L51 35 L60 28 L49 28 L44 37 L48 41 Z" fill="${c}" stroke="${d}" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- 몸통 & 얼굴 (선택 색상 반영) -->
+        <ellipse cx="32" cy="45" rx="13" ry="12" fill="${c}" stroke="${d}" stroke-width="2"/>
+        <circle cx="32" cy="26" r="14" fill="${c}" stroke="${d}" stroke-width="2"/>
+        <!-- 눈, 코, 입, 빨간 볼 -->
+        <circle cx="26" cy="24" r="2.5" fill="#1e293b"/>
+        <circle cx="38" cy="24" r="2.5" fill="#1e293b"/>
+        <circle cx="25.3" cy="23.2" r="0.9" fill="#ffffff"/>
+        <circle cx="37.3" cy="23.2" r="0.9" fill="#ffffff"/>
+        <circle cx="21" cy="30" r="3.4" fill="#ef4444"/>
+        <circle cx="43" cy="30" r="3.4" fill="#ef4444"/>
+        <polygon points="32,27 30.5,28.5 33.5,28.5" fill="#1e293b"/>
+        <path d="M28 31 Q30 33 32 31 Q34 33 36 31" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    const MASHA_SVG = (c = '#ec4899', d = '#831843') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <!-- 머릿수건(스카프) & 드레스 (선택 색상 반영) -->
+        <path d="M16 26 C16 11, 48 11, 48 26 L53 46 H11 Z" fill="${c}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 동그란 얼굴 & 금발 앞머리 -->
+        <circle cx="32" cy="27" r="11.5" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+        <path d="M22 22 Q27 16 32 21 Q37 16 42 22 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.3"/>
+        <!-- 큰 초록 눈 & 미소 -->
+        <circle cx="27.5" cy="26.5" r="2.4" fill="#15803d"/>
+        <circle cx="36.5" cy="26.5" r="2.4" fill="#15803d"/>
+        <circle cx="26.8" cy="25.8" r="0.8" fill="#ffffff"/>
+        <circle cx="35.8" cy="25.8" r="0.8" fill="#ffffff"/>
+        <circle cx="23.5" cy="30.5" r="2" fill="#fda4af"/>
+        <circle cx="40.5" cy="30.5" r="2" fill="#fda4af"/>
+        <path d="M28.5 31.5 Q32 35 35.5 31.5" fill="none" stroke="#be123c" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- 스카프 매듭 & 사라판 앞치마 -->
+        <polygon points="32,39 26,44 38,44" fill="${c}" stroke="${d}" stroke-width="1.5"/>
+        <path d="M21 46 H43 L46 57 H18 Z" fill="${c}" stroke="${d}" stroke-width="2"/>
+        <rect x="26" y="46" width="12" height="11" fill="#ffffff"/>
+      </svg>
+    `;
+
+    const SANTA_SVG = (c = '#dc2626', d = '#7f1d1d') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <path d="M14 30 L32 8 L50 30 Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="32" cy="8" r="4.5" fill="#ffffff" stroke="${d}" stroke-width="1.8"/>
+        <rect x="12" y="27" width="40" height="7" rx="3.5" fill="#ffffff" stroke="${d}" stroke-width="1.8"/>
+        <circle cx="32" cy="41" r="14" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+        <path d="M16 42 C16 58, 48 58, 48 42 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+        <circle cx="27" cy="38" r="2.2" fill="#1e293b"/>
+        <circle cx="37" cy="38" r="2.2" fill="#1e293b"/>
+        <circle cx="32" cy="42" r="2.8" fill="#ef4444"/>
+      </svg>
+    `;
+
+    const SNOWMAN_SVG = (c = '#ef4444', d = '#7f1d1d') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <circle cx="32" cy="44" r="14" fill="#ffffff" stroke="#475569" stroke-width="2.2"/>
+        <circle cx="32" cy="23" r="10.5" fill="#ffffff" stroke="#475569" stroke-width="2.2"/>
+        <rect x="23" y="8" width="18" height="7" rx="1.5" fill="${c}" stroke="${d}" stroke-width="2"/>
+        <rect x="19" y="13" width="26" height="3.5" rx="1.5" fill="${d}"/>
+        <circle cx="28.5" cy="21" r="2" fill="#1e293b"/>
+        <circle cx="35.5" cy="21" r="2" fill="#1e293b"/>
+        <polygon points="32,23 43,25.5 32,27" fill="#f97316"/>
+        <path d="M21 32 H43" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="32" cy="40" r="2" fill="${d}"/>
+        <circle cx="32" cy="47" r="2" fill="${d}"/>
+      </svg>
+    `;
+
+    const GHOST_SVG = (c = '#a855f7', d = '#581c87') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <path d="M16 54 V28 C16 14, 48 14, 48 28 V54 L41 48 L35 54 L29 48 L23 54 Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="26" cy="27" r="3.2" fill="#ffffff"/>
+        <circle cx="38" cy="27" r="3.2" fill="#ffffff"/>
+        <circle cx="27" cy="27" r="1.6" fill="#0f172a"/>
+        <circle cx="39" cy="27" r="1.6" fill="#0f172a"/>
+        <ellipse cx="32" cy="36" rx="4" ry="3" fill="${d}"/>
+      </svg>
+    `;
+
+    const CAT_SVG = (c = '#f59e0b', d = '#78350f') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <polygon points="14,28 16,10 29,21" fill="${c}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="50,28 48,10 35,21" fill="${c}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="32" cy="36" r="18" fill="${c}" stroke="${d}" stroke-width="2.4"/>
+        <circle cx="25.5" cy="33" r="2.6" fill="#1e293b"/>
+        <circle cx="38.5" cy="33" r="2.6" fill="#1e293b"/>
+        <circle cx="24.8" cy="32.2" r="0.9" fill="#ffffff"/>
+        <circle cx="37.8" cy="32.2" r="0.9" fill="#ffffff"/>
+        <polygon points="32,37 29.5,40 34.5,40" fill="#fda4af"/>
+        <path d="M27 42 Q30 45 32 42 Q34 45 37 42" fill="none" stroke="${d}" stroke-width="2" stroke-linecap="round"/>
+        <line x1="10" y1="36" x2="20" y2="37" stroke="${d}" stroke-width="1.8"/>
+        <line x1="44" y1="37" x2="54" y2="36" stroke="${d}" stroke-width="1.8"/>
+      </svg>
+    `;
+
+    const CROWN_SVG = (c = '#facc15', d = '#854d0e') => `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <path d="M10 46 L14 20 L25 32 L32 14 L39 32 L50 20 L54 46 Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="10" y="46" width="44" height="7" rx="3" fill="${c}" stroke="${d}" stroke-width="2.2"/>
+        <circle cx="32" cy="36" r="3" fill="#ef4444"/>
+        <circle cx="21" cy="39" r="2.3" fill="#38bdf8"/>
+        <circle cx="43" cy="39" r="2.3" fill="#22c55e"/>
+      </svg>
+    `;
+
+    const TOKEN_SHAPES = [
+      { id: 'dragonite', name: '🐲 망나뇽', svg: (c, d) => DRAGONITE_SVG(c, d) },
+      { id: 'steve',     name: '⛏️ 마크 스티브', svg: (c, d) => STEVE_SVG(c, d) },
+      { id: 'amongus',   name: '🚀 어몽어스', svg: (c, d) => AMONGUS_SVG(c, d) },
+      { id: 'pikachu',   name: '⚡ 피카츄', svg: (c, d) => PIKACHU_SVG(c, d) },
+      { id: 'masha',     name: '🎀 마샤', svg: (c, d) => MASHA_SVG(c, d) },
+      { id: 'santa',     name: '🎅 산타클로스', svg: (c, d) => SANTA_SVG(c, d) },
+      { id: 'snowman',   name: '⛄ 눈사람', svg: (c, d) => SNOWMAN_SVG(c, d) },
+      { id: 'ghost',     name: '👻 귀여운 유령', svg: (c, d) => GHOST_SVG(c, d) },
+      { id: 'cat',       name: '🐱 고양이', svg: (c, d) => CAT_SVG(c, d) },
+      { id: 'crown',     name: '👑 황금 왕관', svg: (c, d) => CROWN_SVG(c, d) },
+      { id: 'pawn',      name: '📍 기본 말', svg: (c, d) => `<svg viewBox="0 0 40 40" class="w-full h-full"><circle cx="20" cy="11" r="6.5" fill="${c}" stroke="${d}" stroke-width="2.5"/><path d="M10 34C10 24 14 19 20 19C26 19 30 24 30 34Z" fill="${c}" stroke="${d}" stroke-width="2.5"/><rect x="8" y="32" width="24" height="4" rx="2" fill="${d}"/></svg>` },
+      { id: 'star',      name: '⭐ 별 말', svg: (c, d) => `<svg viewBox="0 0 40 40" class="w-full h-full"><polygon points="20,4 25,14 36,15 28,23 30,34 20,28 10,34 12,23 4,15 15,14" fill="${c}" stroke="${d}" stroke-width="2.2" stroke-linejoin="round"/></svg>` },
+      { id: 'shield',    name: '🛡️ 방패 말', svg: (c, d) => `<svg viewBox="0 0 40 40" class="w-full h-full"><path d="M20 5L33 10V20C33 28 27 33 20 36C13 33 7 28 7 20V10L20 5Z" fill="${c}" stroke="${d}" stroke-width="2.5"/></svg>` },
+      { id: 'heart',     name: '❤️ 하트 말', svg: (c, d) => `<svg viewBox="0 0 40 40" class="w-full h-full"><path d="M20 34C20 34 6 25 6 15C6 10 10 6 14.5 6C17.5 6 19.2 7.5 20 9.5C20.8 7.5 22.5 6 25.5 6C30 6 34 10 34 15C34 25 20 34 20 34Z" fill="${c}" stroke="${d}" stroke-width="2.5"/></svg>` },
+      { id: 'gem',       name: '💎 보석 말', svg: (c, d) => `<svg viewBox="0 0 40 40" class="w-full h-full"><polygon points="12,7 28,7 36,17 20,35 4,17" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><polyline points="4,17 36,17" stroke="${d}" stroke-width="1.8" fill="none"/></svg>` }
+    ];
+
+    const CUSTOM_COLOR_PRESETS = [
+      '#ef4444', // 레드
+      '#f97316', // 오렌지
+      '#facc15', // 옐로우
+      '#22c55e', // 그린
+      '#14b8a6', // 민트
+      '#3b82f6', // 블루
+      '#8b5cf6', // 퍼플
+      '#ec4899', // 핑크
+      '#f8fafc', // 화이트
+      '#1e293b'  // 블랙
+    ];
+
+    function darkenHexColor(hex, amount = 0.45) {
+      const clean = hex.replace('#', '');
+      if (clean.length !== 6) return '#1e293b';
+      const r = Math.max(0, Math.floor(parseInt(clean.slice(0, 2), 16) * (1 - amount)));
+      const g = Math.max(0, Math.floor(parseInt(clean.slice(2, 4), 16) * (1 - amount)));
+      const b = Math.max(0, Math.floor(parseInt(clean.slice(4, 6), 16) * (1 - amount)));
+      return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    const TOKEN_SKINS = [
+      {
+        id: 'xmas',
+        name: '🎄 크리스마스 스킨',
+        fxClass: '',
+        palette: [
+          { fill: '#dc2626', stroke: '#7f1d1d', badge: 'bg-red-100 text-red-800 border-red-300' },
+          { fill: '#16a34a', stroke: '#14532d', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+          { fill: '#f59e0b', stroke: '#78350f', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
+          { fill: '#0284c7', stroke: '#0c4a6e', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
+          { fill: '#9333ea', stroke: '#581c87', badge: 'bg-purple-100 text-purple-800 border-purple-300' },
+          { fill: '#e11d48', stroke: '#881337', badge: 'bg-rose-100 text-rose-800 border-rose-300' }
+        ]
+      },
+      {
+        id: 'gem',
+        name: '💎 반짝이 보석 스킨',
+        fxClass: 'skin-gem-fx',
+        palette: [
+          { fill: '#f43f5e', stroke: '#881337', badge: 'bg-rose-100 text-rose-800 border-rose-300' },
+          { fill: '#06b6d4', stroke: '#164e63', badge: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+          { fill: '#10b981', stroke: '#064e3b', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+          { fill: '#a855f7', stroke: '#581c87', badge: 'bg-purple-100 text-purple-800 border-purple-300' },
+          { fill: '#f59e0b', stroke: '#78350f', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
+          { fill: '#3b82f6', stroke: '#1e3a8a', badge: 'bg-blue-100 text-blue-800 border-blue-300' }
+        ]
+      },
+      {
+        id: 'eco',
+        name: '🌿 친환경 에코 스킨',
+        fxClass: '',
+        palette: [
+          { fill: '#15803d', stroke: '#052e16', badge: 'bg-green-100 text-green-900 border-green-300' },
+          { fill: '#65a30d', stroke: '#365314', badge: 'bg-lime-100 text-lime-900 border-lime-300' },
+          { fill: '#0d9488', stroke: '#134e4a', badge: 'bg-teal-100 text-teal-900 border-teal-300' },
+          { fill: '#d97706', stroke: '#78350f', badge: 'bg-amber-100 text-amber-900 border-amber-300' },
+          { fill: '#0284c7', stroke: '#0c4a6e', badge: 'bg-sky-100 text-sky-900 border-sky-300' },
+          { fill: '#4d7c0f', stroke: '#1a2e05', badge: 'bg-lime-100 text-lime-900 border-lime-300' }
+        ]
+      },
+      {
+        id: 'pastel',
+        name: '🍬 파스텔 캔디 스킨',
+        fxClass: '',
+        palette: [
+          { fill: '#f472b6', stroke: '#9d174d', badge: 'bg-pink-100 text-pink-800 border-pink-300' },
+          { fill: '#38bdf8', stroke: '#075985', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
+          { fill: '#4ade80', stroke: '#166534', badge: 'bg-green-100 text-green-800 border-green-300' },
+          { fill: '#facc15', stroke: '#854d0e', badge: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
+          { fill: '#c084fc', stroke: '#6b21a8', badge: 'bg-purple-100 text-purple-800 border-purple-300' },
+          { fill: '#fb923c', stroke: '#9a3412', badge: 'bg-orange-100 text-orange-800 border-orange-300' }
+        ]
+      },
+      {
+        id: 'gold',
+        name: '👑 메탈릭 골드 스킨',
+        fxClass: 'skin-gold-fx',
+        palette: [
+          { fill: '#eab308', stroke: '#713f12', badge: 'bg-yellow-100 text-yellow-900 border-yellow-400' },
+          { fill: '#94a3b8', stroke: '#334155', badge: 'bg-slate-200 text-slate-800 border-slate-400' },
+          { fill: '#d97706', stroke: '#78350f', badge: 'bg-amber-100 text-amber-900 border-amber-400' },
+          { fill: '#ef4444', stroke: '#7f1d1d', badge: 'bg-red-100 text-red-900 border-red-400' },
+          { fill: '#10b981', stroke: '#064e3b', badge: 'bg-emerald-100 text-emerald-900 border-emerald-400' },
+          { fill: '#6366f1', stroke: '#312e81', badge: 'bg-indigo-100 text-indigo-900 border-indigo-400' }
+        ]
+      },
+      {
+        id: 'neon',
+        name: '🌌 사이버 네온 스킨',
+        fxClass: 'skin-gem-fx',
+        palette: [
+          { fill: '#22d3ee', stroke: '#155e75', badge: 'bg-cyan-100 text-cyan-900 border-cyan-400' },
+          { fill: '#e879f9', stroke: '#86198f', badge: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-400' },
+          { fill: '#a3e635', stroke: '#3f6212', badge: 'bg-lime-100 text-lime-900 border-lime-400' },
+          { fill: '#fb7185', stroke: '#9f1239', badge: 'bg-rose-100 text-rose-900 border-rose-400' },
+          { fill: '#facc15', stroke: '#854d0e', badge: 'bg-yellow-100 text-yellow-900 border-yellow-400' },
+          { fill: '#818cf8', stroke: '#3730a3', badge: 'bg-indigo-100 text-indigo-900 border-indigo-400' }
+        ]
+      }
+    ];
+
+    /**
+     * 6. 게임 상태 & 설정 데이터
+     */
+    const DICE_ICONS = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+    let setupConfig = {
+      playerCount: 2,
+      tokensPerPlayer: 2,
+      mapSkinId: 'xmas',
+      skinId: 'xmas',
+      players: [
+        { name: '플레이어 1', isAI: false, shapeId: 'dragonite', customColor: null },
+        { name: '플레이어 2', isAI: false, shapeId: 'pikachu',   customColor: null },
+        { name: '플레이어 3', isAI: false, shapeId: 'steve',     customColor: null },
+        { name: '플레이어 4', isAI: false, shapeId: 'amongus',   customColor: null },
+        { name: '플레이어 5', isAI: false, shapeId: 'masha',     customColor: null },
+        { name: '플레이어 6', isAI: false, shapeId: 'santa',     customColor: null }
+      ]
+    };
+
+    let gameState = {
+      players: [],
+      currentPlayerIdx: 0,
+      phase: 'ROLL', // 'ROLL' | 'SELECT' | 'MOVING' | 'GAMEOVER'
+      diceValue: 0,
+      isJackpot8: false,
+      selectablePieceIds: [],
+      isAdmin: false,
+      adminAlways8: false
+    };
+
+    /**
+     * 7. 좌표 및 보드 렌더링 (S자 7열 6행 경로 + 사다리/미끄럼틀 SVG)
+     */
+    function getGridPosition(tileNum) {
+      const idx = tileNum - 1;
+      const rowFromBottom = Math.floor(idx / COLS);
+      const colInRow = idx % COLS;
+      const row = ROWS - 1 - rowFromBottom;
+      const col = (rowFromBottom % 2 === 0) ? colInRow : (COLS - 1 - colInRow);
+      return { row, col };
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('board-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const mapSkin = MAP_SKINS[currentMapSkinId] || MAP_SKINS.xmas;
+      const tileMatrix = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+      for (let num = 1; num <= TOTAL_TILES; num++) {
+        const { row, col } = getGridPosition(num);
+        tileMatrix[row][col] = num;
+      }
+
+      const activePlayer = gameState.players[gameState.currentPlayerIdx];
+      const highlightDestinations = new Set();
+      if (gameState.phase === 'SELECT' && activePlayer && !activePlayer.isAI) {
+        gameState.selectablePieceIds.forEach(pid => {
+          const piece = activePlayer.pieces.find(p => p.id === pid);
+          if (piece) highlightDestinations.add(Math.min(TOTAL_TILES, piece.pos + gameState.diceValue));
+        });
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const num = tileMatrix[r][c];
+          const data = BOARD_TILES[num] || {};
+          const colorClass = mapSkin.tileClasses[(num - 1) % mapSkin.tileClasses.length];
+          const isDest = highlightDestinations.has(num);
+
+          const cell = document.createElement('div');
+          cell.id = `tile-${num}`;
+          cell.className = `relative rounded-xl border-2 p-1 flex flex-col justify-between overflow-hidden shadow-xs transition-all ${colorClass} ${isDest ? 'tile-dest-highlight' : ''}`;
+
+          if (isDest) {
+            cell.onclick = () => {
+              const matchingPiece = activePlayer.pieces.find(p =>
+                gameState.selectablePieceIds.includes(p.id) &&
+                Math.min(TOTAL_TILES, p.pos + gameState.diceValue) === num
+              );
+              if (matchingPiece) executeMove(matchingPiece.id);
+            };
+          }
+
+          // 상단 번호 + 특수 태그(사다리/미끄럼틀/망나뇽)
+          const topBar = document.createElement('div');
+          topBar.className = 'flex items-center justify-between w-full leading-none z-10';
+          let badgeHtml = '';
+          if (data.ladderTo) {
+            badgeHtml = `<span class="text-[9px] sm:text-[10px] font-black bg-emerald-600 text-white px-1 rounded">▲${data.ladderTo}</span>`;
+          } else if (data.slideTo) {
+            badgeHtml = `<span class="text-[9px] sm:text-[10px] font-black bg-rose-600 text-white px-1 rounded">▼${data.slideTo}</span>`;
+          } else if (data.dragoniteTile) {
+            badgeHtml = `<span class="text-[9px] sm:text-[10px] font-black bg-orange-500 text-white px-1 rounded">🐲+3</span>`;
+          }
+          topBar.innerHTML = `<span class="text-[10px] sm:text-xs font-black opacity-90">${num}</span>${badgeHtml}`;
+          cell.appendChild(topBar);
+
+          // 중앙 일러스트 & 문구
+          const centerBox = document.createElement('div');
+          centerBox.className = 'flex flex-col items-center justify-center flex-1 min-h-0 my-0.5 pointer-events-none';
+          if (data.illust && TILE_SVGS[data.illust]) {
+            const illustWrap = document.createElement('div');
+            illustWrap.className = data.text ? 'w-6 h-6 sm:w-8 sm:h-8 shrink-0' : 'w-8 h-8 sm:w-11 sm:h-11 shrink-0';
+            illustWrap.innerHTML = TILE_SVGS[data.illust];
+            centerBox.appendChild(illustWrap);
+          }
+          if (data.text) {
+            const textEl = document.createElement('div');
+            textEl.className = 'text-[8px] sm:text-[9.5px] font-extrabold text-center leading-tight line-clamp-2 px-0.5 mt-0.5';
+            textEl.textContent = data.text;
+            centerBox.appendChild(textEl);
+          }
+          cell.appendChild(centerBox);
+
+          // 하단 말 배치 슬롯
+          const piecesSlot = document.createElement('div');
+          piecesSlot.id = `pieces-slot-${num}`;
+          piecesSlot.className = 'flex flex-wrap items-center justify-center gap-0.5 min-h-[18px] sm:min-h-[22px] z-20';
+          cell.appendChild(piecesSlot);
+
+          grid.appendChild(cell);
+        }
+      }
+
+      renderPiecesOnBoard();
+      renderBoardConnectors();
+    }
+
+    function renderPiecesOnBoard() {
+      for (let num = 1; num <= TOTAL_TILES; num++) {
+        const slot = document.getElementById(`pieces-slot-${num}`);
+        if (slot) slot.innerHTML = '';
+      }
+
+      const activePlayer = gameState.players[gameState.currentPlayerIdx];
+      const tokenSkin = TOKEN_SKINS.find(s => s.id === setupConfig.skinId) || TOKEN_SKINS[0];
+
+      gameState.players.forEach(player => {
+        const shapeObj = TOKEN_SHAPES.find(s => s.id === player.shapeId) || TOKEN_SHAPES[0];
+        player.pieces.forEach(piece => {
+          const slot = document.getElementById(`pieces-slot-${piece.pos}`);
+          if (!slot) return;
+
+          const isSelectable = (
+            gameState.phase === 'SELECT' &&
+            activePlayer &&
+            activePlayer.id === player.id &&
+            !player.isAI &&
+            gameState.selectablePieceIds.includes(piece.id)
+          );
+
+          const tokenEl = document.createElement('div');
+          tokenEl.className = `relative w-5 h-5 sm:w-7 sm:h-7 token-item ${tokenSkin.fxClass} ${isSelectable ? 'token-selectable' : ''}`;
+          tokenEl.title = `${player.name} - ${piece.label} (${piece.pos}번 칸)`;
+          tokenEl.innerHTML = `
+            ${shapeObj.svg(player.color.fill, player.color.stroke)}
+            <span class="absolute -bottom-1 -right-1 text-[8px] font-black bg-white text-slate-900 border border-slate-700 rounded-full w-3.5 h-3.5 flex items-center justify-center leading-none shadow-xs">
+              ${piece.index + 1}
+            </span>
+          `;
+
+          if (isSelectable) {
+            tokenEl.onclick = (e) => {
+              e.stopPropagation();
+              executeMove(piece.id);
+            };
+          }
+
+          slot.appendChild(tokenEl);
+        });
+      });
+    }
+
+    function renderBoardConnectors() {
+      const svg = document.getElementById('board-svg-overlay');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      const stage = document.getElementById('board-stage');
+      if (!stage) return;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (!w || !h) return;
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+      const cellW = w / COLS;
+      const cellH = h / ROWS;
+      const getCenter = (tileNum) => {
+        const { row, col } = getGridPosition(tileNum);
+        return { x: (col + 0.5) * cellW, y: (row + 0.5) * cellH };
+      };
+
+      Object.entries(BOARD_TILES).forEach(([numStr, data]) => {
+        const fromNum = Number(numStr);
+        if (data.ladderTo) {
+          const p1 = getCenter(fromNum);
+          const p2 = getCenter(data.ladderTo);
+          drawLadder(svg, p1, p2);
+        } else if (data.slideTo) {
+          const p1 = getCenter(fromNum);
+          const p2 = getCenter(data.slideTo);
+          drawSlide(svg, p1, p2);
+        }
+      });
+    }
+
+    function drawLadder(svg, p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const nx = (-dy / len) * 6;
+      const ny = (dx / len) * 6;
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('opacity', '0.78');
+
+      [-1, 1].forEach(dir => {
+        const rail = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        rail.setAttribute('x1', p1.x + nx * dir);
+        rail.setAttribute('y1', p1.y + ny * dir);
+        rail.setAttribute('x2', p2.x + nx * dir);
+        rail.setAttribute('y2', p2.y + ny * dir);
+        rail.setAttribute('stroke', '#15803d');
+        rail.setAttribute('stroke-width', '3');
+        rail.setAttribute('stroke-linecap', 'round');
+        g.appendChild(rail);
+      });
+
+      const steps = Math.max(3, Math.floor(len / 18));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const rx = p1.x + dx * t;
+        const ry = p1.y + dy * t;
+        const rung = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        rung.setAttribute('x1', rx - nx);
+        rung.setAttribute('y1', ry - ny);
+        rung.setAttribute('x2', rx + nx);
+        rung.setAttribute('y2', ry + ny);
+        rung.setAttribute('stroke', '#854d0e');
+        rung.setAttribute('stroke-width', '2.5');
+        g.appendChild(rung);
+      }
+      svg.appendChild(g);
+    }
+
+    function drawSlide(svg, p1, p2) {
+      const midX = (p1.x + p2.x) / 2 + 16;
+      const midY = (p1.y + p2.y) / 2;
+      const pathD = `M ${p1.x} ${p1.y} Q ${midX} ${midY} ${p2.x} ${p2.y}`;
+
+      const outer = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      outer.setAttribute('d', pathD);
+      outer.setAttribute('fill', 'none');
+      outer.setAttribute('stroke', '#e11d48');
+      outer.setAttribute('stroke-width', '7');
+      outer.setAttribute('stroke-linecap', 'round');
+      outer.setAttribute('opacity', '0.65');
+
+      const inner = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      inner.setAttribute('d', pathD);
+      inner.setAttribute('fill', 'none');
+      inner.setAttribute('stroke', '#fda4af');
+      inner.setAttribute('stroke-width', '2.5');
+      inner.setAttribute('stroke-dasharray', '5 4');
+      inner.setAttribute('stroke-linecap', 'round');
+
+      svg.appendChild(outer);
+      svg.appendChild(inner);
+    }
+
+    /**
+     * 8. 게임 초기화 & 턴/주사위/아이템/이동 핵심 로직
+     */
+    function startNewGame() {
+      const tokenSkin = TOKEN_SKINS.find(s => s.id === setupConfig.skinId) || TOKEN_SKINS[0];
+      gameState.players = [];
+
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        const cfg = setupConfig.players[i];
+        const baseColor = tokenSkin.palette[i % tokenSkin.palette.length];
+        const color = cfg.customColor
+          ? { fill: cfg.customColor, stroke: darkenHexColor(cfg.customColor, 0.45), badge: baseColor.badge }
+          : baseColor;
+        const pieces = [];
+        for (let t = 0; t < setupConfig.tokensPerPlayer; t++) {
+          pieces.push({
+            id: `p${i}_t${t}`,
+            index: t,
+            label: `${t + 1}번 말`,
+            pos: 1
+          });
+        }
+        gameState.players.push({
+          id: i,
+          name: cfg.name.trim() || `플레이어 ${i + 1}`,
+          isAI: !!cfg.isAI,
+          shapeId: cfg.shapeId || 'dragonite',
+          color,
+          pieces,
+          skipTurns: 0,
+          items: { swap: 1, ban: 1, boost10: 1 }
+        });
+      }
+
+      gameState.currentPlayerIdx = 0;
+      gameState.phase = 'ROLL';
+      gameState.diceValue = 0;
+      gameState.isJackpot8 = false;
+      gameState.selectablePieceIds = [];
+
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.remove('flex');
+      document.getElementById('event-banner').classList.add('hidden');
+      document.getElementById('game-log').innerHTML = '';
+      document.getElementById('game-meta-badge').textContent = `${setupConfig.playerCount}명 · 각 말 ${setupConfig.tokensPerPlayer}개`;
+
+      changeMapSkin(setupConfig.mapSkinId || currentMapSkinId);
+      syncAdminSelects();
+      updateControlUI();
+      addLog(`🎄 새 게임 시작! (${setupConfig.playerCount}명 참가, 각자 말 ${setupConfig.tokensPerPlayer}개)`);
+      triggerAITurnIfNeeded();
+    }
+
+    function advanceTurn() {
+      if (gameState.phase === 'GAMEOVER') return;
+      const total = gameState.players.length;
+      if (total === 0) return;
+
+      for (let step = 1; step <= total; step++) {
+        const nextIdx = (gameState.currentPlayerIdx + step) % total;
+        const candidate = gameState.players[nextIdx];
+
+        if (candidate.pieces.every(pc => pc.pos >= TOTAL_TILES)) continue;
+
+        if (candidate.skipTurns > 0) {
+          candidate.skipTurns -= 1;
+          addLog(`🚫 ${candidate.name} 님은 이동 금지 상태로 이번 턴을 쉬어갑니다. (남은 금지: ${candidate.skipTurns}턴)`);
+          continue;
+        }
+
+        gameState.currentPlayerIdx = nextIdx;
+        gameState.phase = 'ROLL';
+        gameState.diceValue = 0;
+        gameState.isJackpot8 = false;
+        gameState.selectablePieceIds = [];
+        updateControlUI();
+        triggerAITurnIfNeeded();
+        return;
+      }
+
+      gameState.phase = 'ROLL';
+      updateControlUI();
+    }
+
+    function triggerAITurnIfNeeded() {
+      if (gameState.phase !== 'ROLL') return;
+      const current = gameState.players[gameState.currentPlayerIdx];
+      if (!current || !current.isAI) return;
+
+      setTimeout(() => {
+        if (gameState.phase !== 'ROLL') return;
+        const active = gameState.players[gameState.currentPlayerIdx];
+        if (!active || !active.isAI) return;
+
+        // AI가 아이템을 보유 중이면 일정 확률로 전략적 사용
+        if (active.items.swap > 0 && Math.random() < 0.25) {
+          useItem('swap');
+        } else if (active.items.ban > 0 && Math.random() < 0.25) {
+          useItem('ban');
+        }
+
+        setTimeout(() => {
+          if (gameState.phase === 'ROLL' && gameState.players[gameState.currentPlayerIdx]?.isAI) {
+            handleRollDice();
+          }
+        }, 450);
+      }, 750);
+    }
+
+    function quickPreset(mode) {
+      if (mode === '2p') {
+        setupConfig.playerCount = 2;
+        setupConfig.tokensPerPlayer = 2;
+        setupConfig.players[0] = { ...setupConfig.players[0], name: '플레이어 1', isAI: false, shapeId: 'dragonite' };
+        setupConfig.players[1] = { ...setupConfig.players[1], name: '플레이어 2', isAI: false, shapeId: 'steve' };
+      }
+      startNewGame();
+    }
+
+    function quickAIPreset(aiCount) {
+      const shapes = ['dragonite', 'pikachu', 'steve', 'amongus', 'masha', 'santa'];
+      if (aiCount === 6) {
+        setupConfig.playerCount = 6;
+        for (let i = 0; i < 6; i++) {
+          setupConfig.players[i] = {
+            ...setupConfig.players[i],
+            name: `컴퓨터 AI ${i + 1}`,
+            isAI: true,
+            shapeId: shapes[i % shapes.length]
+          };
+        }
+      } else {
+        const total = Math.min(6, aiCount + 1);
+        setupConfig.playerCount = total;
+        setupConfig.players[0] = {
+          ...setupConfig.players[0],
+          name: '플레이어 1',
+          isAI: false,
+          shapeId: setupConfig.players[0].shapeId || 'dragonite'
+        };
+        for (let i = 1; i < total; i++) {
+          setupConfig.players[i] = {
+            ...setupConfig.players[i],
+            name: `컴퓨터 AI ${i}`,
+            isAI: true,
+            shapeId: shapes[i % shapes.length]
+          };
+        }
+      }
+      startNewGame();
+    }
+
+    function setAllSetupHumans() {
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        setupConfig.players[i].isAI = false;
+        if (setupConfig.players[i].name.startsWith('컴퓨터 AI')) {
+          setupConfig.players[i].name = `플레이어 ${i + 1}`;
+        }
+      }
+      renderSetupModal();
+    }
+
+    function setVsAIMode() {
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        if (i === 0) {
+          setupConfig.players[i].isAI = false;
+          if (setupConfig.players[i].name.startsWith('컴퓨터 AI')) {
+            setupConfig.players[i].name = '플레이어 1';
+          }
+        } else {
+          setupConfig.players[i].isAI = true;
+          if (setupConfig.players[i].name.startsWith('플레이어')) {
+            setupConfig.players[i].name = `컴퓨터 AI ${i}`;
+          }
+        }
+      }
+      renderSetupModal();
+    }
+
+    function closeSetupModal() {
+      document.getElementById('setup-modal').classList.add('hidden');
+      document.getElementById('setup-modal').classList.remove('flex');
+    }
+
+    function setSetupPlayerCount(cnt) {
+      setupConfig.playerCount = cnt;
+      renderSetupModal();
+    }
+
+    function setSetupTokenCount(cnt) {
+      setupConfig.tokensPerPlayer = cnt;
+      renderSetupModal();
+    }
+
+    function renderSetupModal() {
+      document.querySelectorAll('.pc-btn').forEach((btn, idx) => {
+        const active = (idx + 1) === setupConfig.playerCount;
+        btn.className = `pc-btn py-2 rounded-xl font-extrabold border-2 cursor-pointer ${active ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`;
+      });
+      document.querySelectorAll('.tc-btn').forEach((btn, idx) => {
+        const active = (idx + 1) === setupConfig.tokensPerPlayer;
+        btn.className = `tc-btn py-2 rounded-xl font-extrabold border-2 cursor-pointer ${active ? 'bg-red-600 text-white border-red-700' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`;
+      });
+
+      // 맵 스킨 선택 카드
+      const mapGrid = document.getElementById('map-skin-select-grid');
+      mapGrid.innerHTML = '';
+      Object.values(MAP_SKINS).forEach(ms => {
+        const selected = setupConfig.mapSkinId === ms.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `p-2.5 rounded-2xl border-2 text-left transition cursor-pointer ${selected ? 'border-indigo-600 bg-indigo-50 shadow-xs' : 'border-slate-200 bg-white hover:bg-slate-50'}`;
+        const dots = ms.previewColors.map(c => `<span class="w-3.5 h-3.5 rounded-full border border-black/20 inline-block" style="background:${c}"></span>`).join('');
+        card.innerHTML = `
+          <div class="font-extrabold text-xs text-slate-900">${ms.name}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${ms.desc}</div>
+          <div class="flex gap-1 mt-1.5">${dots}</div>
+        `;
+        card.onclick = () => {
+          setupConfig.mapSkinId = ms.id;
+          renderSetupModal();
+        };
+        mapGrid.appendChild(card);
+      });
+
+      // 말 색상 스킨 선택 카드
+      const skinGrid = document.getElementById('skin-select-grid');
+      skinGrid.innerHTML = '';
+      TOKEN_SKINS.forEach(sk => {
+        const selected = setupConfig.skinId === sk.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `p-2.5 rounded-2xl border-2 text-left transition cursor-pointer ${selected ? 'border-emerald-600 bg-emerald-50 shadow-xs' : 'border-slate-200 bg-white hover:bg-slate-50'}`;
+        const dots = sk.palette.slice(0, 4).map(p => `<span class="w-3.5 h-3.5 rounded-full border border-black/20 inline-block" style="background:${p.fill}"></span>`).join('');
+        card.innerHTML = `
+          <div class="font-extrabold text-xs text-slate-900">${sk.name}</div>
+          <div class="flex gap-1 mt-1.5">${dots}</div>
+        `;
+        card.onclick = () => {
+          setupConfig.skinId = sk.id;
+          setupConfig.players.forEach(p => { p.customColor = null; });
+          renderSetupModal();
+        };
+        skinGrid.appendChild(card);
+      });
+
+      // 참가자별 이름 · AI 여부 · 캐릭터 말 모양 · 직접 색깔 정하기
+      const list = document.getElementById('setup-players-list');
+      list.innerHTML = '';
+      const activeSkin = TOKEN_SKINS.find(s => s.id === setupConfig.skinId) || TOKEN_SKINS[0];
+
+      for (let i = 0; i < setupConfig.playerCount; i++) {
+        const pCfg = setupConfig.players[i];
+        const baseColor = activeSkin.palette[i % activeSkin.palette.length];
+        const activeFill = pCfg.customColor || baseColor.fill;
+        const activeStroke = pCfg.customColor ? darkenHexColor(pCfg.customColor, 0.45) : baseColor.stroke;
+        const shapeObj = TOKEN_SHAPES.find(s => s.id === pCfg.shapeId) || TOKEN_SHAPES[0];
+
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2';
+
+        const shapeOptions = TOKEN_SHAPES.map(sh =>
+          `<option value="${sh.id}" ${sh.id === pCfg.shapeId ? 'selected' : ''}>${sh.name}</option>`
+        ).join('');
+
+        const colorSwatches = CUSTOM_COLOR_PRESETS.map(hex => {
+          const isPicked = activeFill.toLowerCase() === hex.toLowerCase();
+          return `<button type="button" onclick="setupConfig.players[${i}].customColor='${hex}'; renderSetupModal();"
+            class="w-5 h-5 rounded-full border-2 transition cursor-pointer ${isPicked ? 'scale-125 border-slate-900 ring-2 ring-amber-400' : 'border-black/25 hover:scale-110'}"
+            style="background:${hex}" title="색상 선택 (${hex})"></button>`;
+        }).join('');
+
+        row.innerHTML = `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-white border-2 border-slate-300 p-1 flex items-center justify-center shadow-xs">
+              ${shapeObj.svg(activeFill, activeStroke)}
+            </div>
+            <input type="text" value="${pCfg.name}" oninput="setupConfig.players[${i}].name = this.value"
+              class="flex-1 min-w-[95px] bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800" />
+            <select onchange="setupConfig.players[${i}].isAI = (this.value === 'ai')"
+              class="bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
+              <option value="human" ${!pCfg.isAI ? 'selected' : ''}>👤 사람</option>
+              <option value="ai" ${pCfg.isAI ? 'selected' : ''}>🤖 컴퓨터 AI</option>
+            </select>
+            <select onchange="setupConfig.players[${i}].shapeId = this.value; renderSetupModal()"
+              class="bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-800">
+              ${shapeOptions}
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pl-1 pt-1 border-t border-slate-200/80">
+            <span class="text-[11px] font-extrabold text-slate-600">🎨 말 색깔 직접 고르기:</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${colorSwatches}
+              <label class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-slate-700 cursor-pointer hover:bg-slate-100" title="원하는 색 직접 지정">
+                <span>직접선택</span>
+                <input type="color" value="${activeFill}" oninput="setupConfig.players[${i}].customColor = this.value; renderSetupModal()" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer" />
+              </label>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      }
+    }
+
+    function applySetupAndStart() {
+      closeSetupModal();
+      startNewGame();
+    }
+
+    function openSetupModal() {
+      renderSetupModal();
+      document.getElementById('setup-modal').classList.remove('hidden');
+      document.getElementById('setup-modal').classList.add('flex');
+    }
+
+    function restartSameSettings() {
+      startNewGame();
+    }
+
+    /**
+     * 9. 로그 · UI 컨트롤 · 주사위 굴리기 · 말 이동 · 아이템 사용 로직
+     */
+    function addLog(msg) {
+      const logBox = document.getElementById('game-log');
+      if (!logBox) return;
+      const item = document.createElement('div');
+      item.className = 'px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 leading-snug';
+      item.textContent = msg;
+      logBox.prepend(item);
+    }
+
+    function showEventBanner(title, desc, styleClass, illustKey) {
+      const banner = document.getElementById('event-banner');
+      if (!banner) return;
+      banner.className = `rounded-2xl p-3 shadow-md border-2 transition-all ${styleClass}`;
+      document.getElementById('event-title').textContent = title;
+      document.getElementById('event-desc').textContent = desc;
+      document.getElementById('event-illust').innerHTML = (illustKey && TILE_SVGS[illustKey]) ? TILE_SVGS[illustKey] : DRAGONITE_SVG('#fb923c', '#c2410c');
+      banner.classList.remove('hidden');
+    }
+
+    function updateControlUI() {
+      const activePlayer = gameState.players[gameState.currentPlayerIdx];
+      if (!activePlayer) return;
+
+      const turnBadge = document.getElementById('turn-badge');
+      turnBadge.textContent = `${activePlayer.name}${activePlayer.isAI ? ' (🤖 AI)' : ''} 차례`;
+      turnBadge.className = `px-3.5 py-1 rounded-full text-sm font-extrabold border ${activePlayer.color.badge}`;
+
+      const rollBtn = document.getElementById('roll-btn');
+      const diceLabel = document.getElementById('dice-label');
+      const promptEl = document.getElementById('action-prompt');
+      const choiceBox = document.getElementById('token-choice-box');
+
+      if (gameState.phase === 'GAMEOVER') {
+        rollBtn.disabled = true;
+        diceLabel.textContent = '게임 종료';
+        promptEl.textContent = '🏆 게임이 종료되었습니다! 새 게임을 시작해 보세요.';
+      } else if (gameState.phase === 'ROLL') {
+        rollBtn.disabled = activePlayer.isAI;
+        diceLabel.textContent = activePlayer.isAI ? 'AI 생각중...' : '주사위 굴리기';
+        promptEl.textContent = activePlayer.isAI
+          ? `🤖 ${activePlayer.name}가 주사위를 굴릴 준비를 하고 있습니다...`
+          : '🎲 주사위를 굴리거나 아래 아이템을 사용해 주세요!';
+        choiceBox.innerHTML = `
+          <div class="text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            👈 <b>주사위 굴리기</b> 또는<br>아래 <b>아이템</b>을 선택하세요!
+          </div>
+        `;
+      } else if (gameState.phase === 'SELECT') {
+        rollBtn.disabled = true;
+        diceLabel.textContent = `${gameState.diceValue}칸 이동`;
+        promptEl.textContent = gameState.isJackpot8
+          ? `⚡ 대박 8칸 발동! 이동할 말을 선택하세요!`
+          : `🎲 ${gameState.diceValue}칸이 나왔습니다! 이동할 말을 클릭하세요.`;
+
+        choiceBox.innerHTML = '';
+        gameState.selectablePieceIds.forEach(pid => {
+          const pc = activePlayer.pieces.find(p => p.id === pid);
+          if (!pc) return;
+          const dest = Math.min(TOTAL_TILES, pc.pos + gameState.diceValue);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = activePlayer.isAI;
+          btn.className = 'w-full py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-950 font-extrabold text-xs flex items-center justify-between transition cursor-pointer disabled:opacity-50';
+          btn.innerHTML = `<span>🎯 ${pc.label} (${pc.pos}번)</span><span>➡️ ${dest}번 칸</span>`;
+          btn.onclick = () => executeMove(pc.id);
+          choiceBox.appendChild(btn);
+        });
+      } else {
+        rollBtn.disabled = true;
+        diceLabel.textContent = '이동 중...';
+      }
+
+      // 3종 아이템 버튼 렌더링
+      const itemsBar = document.getElementById('items-bar');
+      const canUseItem = (gameState.phase === 'ROLL' && !activePlayer.isAI);
+      const itemDefs = [
+        { key: 'swap', icon: '🔄', label: '30% 바꾸기', count: activePlayer.items.swap, cls: 'bg-sky-100 hover:bg-sky-200 text-sky-900 border-sky-300' },
+        { key: 'ban', icon: '🚫', label: '1~2번금지', count: activePlayer.items.ban, cls: 'bg-rose-100 hover:bg-rose-200 text-rose-900 border-rose-300' },
+        { key: 'boost10', icon: '⚡', label: '10%로 8칸', count: activePlayer.items.boost10, cls: 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300' }
+      ];
+      itemsBar.innerHTML = itemDefs.map(it => `
+        <button type="button" onclick="useItem('${it.key}')" ${(!canUseItem || it.count <= 0) ? 'disabled' : ''}
+          class="py-2 px-1.5 rounded-xl border font-extrabold text-[11px] flex flex-col items-center justify-center transition cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${it.cls}">
+          <span>${it.icon} ${it.label}</span>
+          <span class="text-[10px] font-black mt-0.5 bg-white/80 px-1.5 rounded-full">x${it.count}</span>
+        </button>
+      `).join('');
+
+      // 참가자 현황 목록 렌더링
+      const statusList = document.getElementById('players-status-list');
+      const tokenSkin = TOKEN_SKINS.find(s => s.id === setupConfig.skinId) || TOKEN_SKINS[0];
+      statusList.innerHTML = '';
+
+      gameState.players.forEach((p, idx) => {
+        const isCurrent = (idx === gameState.currentPlayerIdx && gameState.phase !== 'GAMEOVER');
+        const shapeObj = TOKEN_SHAPES.find(s => s.id === p.shapeId) || TOKEN_SHAPES[0];
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-2xl border-2 transition ${isCurrent ? 'border-red-500 bg-red-50/70 shadow-xs' : 'border-slate-200 bg-slate-50/70'}`;
+
+        const piecesBadges = p.pieces.map(pc => {
+          const done = pc.pos >= TOTAL_TILES;
+          return `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${done ? 'bg-amber-300 text-amber-950 border-amber-500' : 'bg-white text-slate-700 border-slate-300'}">
+            ${pc.label}: ${done ? '🏁도착' : `${pc.pos}번`}
+          </span>`;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 shrink-0 rounded-lg bg-white border border-slate-300 p-0.5 ${tokenSkin.fxClass}">
+                ${shapeObj.svg(p.color.fill, p.color.stroke)}
+              </div>
+              <span class="font-extrabold text-xs text-slate-900 truncate">${p.name}</span>
+              ${p.isAI ? '<span class="text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 rounded">AI</span>' : ''}
+              ${p.skipTurns > 0 ? `<span class="text-[10px] font-black bg-rose-600 text-white px-1.5 rounded">🚫${p.skipTurns}턴휴식</span>` : ''}
+            </div>
+            <span class="text-[10px] font-bold text-slate-500 shrink-0">🎁 ${p.items.swap + p.items.ban + p.items.boost10}개</span>
+          </div>
+          <div class="flex flex-wrap gap-1">${piecesBadges}</div>
+        `;
+        statusList.appendChild(card);
+      });
+
+      renderBoard();
+    }
+
+    function handleRollDice(forcedValue = null) {
+      if (gameState.phase !== 'ROLL') return;
+      const activePlayer = gameState.players[gameState.currentPlayerIdx];
+      if (!activePlayer) return;
+
+      const diceFace = document.getElementById('dice-face');
+      diceFace.classList.remove('dice-spinning');
+      void diceFace.offsetWidth;
+      diceFace.classList.add('dice-spinning');
+
+      let rollVal = forcedValue || (Math.floor(Math.random() * 6) + 1);
+      let isJackpot = false;
+
+      if (forcedValue === 8 || (!forcedValue && (gameState.adminAlways8 || Math.random() < 0.10))) {
+        rollVal = 8;
+        isJackpot = true;
+      }
+
+      gameState.diceValue = rollVal;
+      gameState.isJackpot8 = isJackpot;
+      diceFace.textContent = isJackpot ? '⚡' : (DICE_ICONS[rollVal] || '🎲');
+
+      triggerDiceRollEffect(rollVal, isJackpot);
+      if (isJackpot) {
+        playSfx('jackpot');
+        triggerVisualEffect('⚡ 10% 대박! 8칸 질주! ⚡', `${activePlayer.name} 님에게 초고속 에너지 부스터 발동!`, 'from-amber-400 via-orange-500 to-red-600', { shake: true, flash: true });
+        document.getElementById('dragonite-speech').textContent = `"우와아아! 10% 확률 대박 8칸 부스터가 터졌다구!! ⚡🐲"`;
+        addLog(`⚡ [대박 발동!] ${activePlayer.name} 님이 10% 확률로 8칸을 얻었습니다!`);
+      } else {
+        playSfx('dice');
+        addLog(`🎲 ${activePlayer.name} 님이 주사위 [${rollVal}]을(를) 굴렸습니다.`);
+      }
+
+      const movable = activePlayer.pieces.filter(pc => pc.pos < TOTAL_TILES);
+      if (movable.length === 0) {
+        advanceTurn();
+        return;
+      }
+
+      gameState.selectablePieceIds = movable.map(pc => pc.id);
+      gameState.phase = 'SELECT';
+      updateControlUI();
+
+      if (movable.length === 1) {
+        setTimeout(() => executeMove(movable[0].id), 420);
+      } else if (activePlayer.isAI) {
+        setTimeout(() => {
+          const chosen = chooseBestAIPiece(activePlayer, movable, rollVal);
+          executeMove(chosen.id);
+        }, 650);
+      }
+    }
+
+    function chooseBestAIPiece(player, movable, steps) {
+      let best = movable[0];
+      let bestScore = -999;
+      movable.forEach(pc => {
+        const dest = Math.min(TOTAL_TILES, pc.pos + steps);
+        const tile = BOARD_TILES[dest] || {};
+        let score = dest;
+        if (dest === TOTAL_TILES) score += 100;
+        if (tile.ladderTo) score += (tile.ladderTo - dest) * 2;
+        if (tile.slideTo) score -= (dest - tile.slideTo) * 2;
+        if (tile.dragoniteTile) score += 12;
+        if (score > bestScore) {
+          bestScore = score;
+          best = pc;
+        }
+      });
+      return best;
+    }
+
+    function executeMove(pieceId) {
+      if (gameState.phase !== 'SELECT') return;
+      const activePlayer = gameState.players[gameState.currentPlayerIdx];
+      const piece = activePlayer && activePlayer.pieces.find(p => p.id === pieceId);
+      if (!piece) return;
+
+      gameState.phase = 'MOVING';
+      gameState.selectablePieceIds = [];
+      updateControlUI();
+
+      let remaining = gameState.diceValue;
+      const stepTimer = setInterval(() => {
+        if (remaining <= 0 || piece.pos >= TOTAL_TILES) {
+          clearInterval(stepTimer);
+          resolveTileLanding(activePlayer, piece);
+          return;
+        }
+        piece.pos += 1;
+        remaining -= 1;
+        playSfx('step');
+        renderPiecesOnBoard();
+      }, 190);
+    }
+
+    function resolveTileLanding(player, piece) {
+      const tile = BOARD_TILES[piece.pos] || {};
+
+      // 1. 42번 도착 승리 판정
+      if (piece.pos >= TOTAL_TILES) {
+        piece.pos = TOTAL_TILES;
+        renderPiecesOnBoard();
+        addLog(`🏁 ${player.name}의 [${piece.label}]이(가) 42번 도착 칸에 골인했습니다!`);
+        const allFinished = player.pieces.every(pc => pc.pos >= TOTAL_TILES);
+        if (allFinished) {
+          gameState.phase = 'GAMEOVER';
+          playSfx('jackpot');
+          triggerVisualEffect(`🏆 ${player.name} 최종 우승!`, '모든 말이 42번 도착 칸에 골인했습니다!', 'from-yellow-400 via-amber-500 to-red-600', { shake: true, flash: true });
+          document.getElementById('winner-title').textContent = `🏆 ${player.name} 우승!`;
+          document.getElementById('winner-desc').textContent = `${player.name} 님의 모든 말이 42번 도착 칸에 무사히 골인했습니다!`;
+          document.getElementById('victory-modal').classList.remove('hidden');
+          document.getElementById('victory-modal').classList.add('flex');
+          updateControlUI();
+          return;
+        }
+        advanceTurn();
+        return;
+      }
+
+      // 2. 사다리 칸 (▲ 올라가기)
+      if (tile.ladderTo) {
+        const dest = tile.ladderTo;
+        playSfx('ladder');
+        showEventBanner(`🪜 사다리 상승! (${piece.pos}번 → ${dest}번)`, `${tile.text} 실천으로 에너지를 아꼈어요!`, 'bg-emerald-50 border-emerald-500 text-emerald-950', tile.illust);
+        triggerVisualEffect(`🪜 사다리 타기! ▲${dest}번`, tile.text, 'from-emerald-500 to-teal-600');
+        addLog(`🪜 ${player.name} [${piece.label}]: ${tile.text} → ${dest}번 칸으로 상승!`);
+        setTimeout(() => {
+          piece.pos = dest;
+          renderPiecesOnBoard();
+          advanceTurn();
+        }, 650);
+        return;
+      }
+
+      // 3. 미끄럼틀 칸 (▼ 내려가기)
+      if (tile.slideTo) {
+        const dest = tile.slideTo;
+        playSfx('slide');
+        showEventBanner(`🛝 미끄럼틀 하락! (${piece.pos}번 → ${dest}번)`, `${tile.text} 때문에 에너지가 낭비되었어요!`, 'bg-rose-50 border-rose-500 text-rose-950', tile.illust);
+        triggerVisualEffect(`🛝 미끄럼틀 후퇴! ▼${dest}번`, tile.text, 'from-rose-500 to-red-700', { shake: true });
+        addLog(`🛝 ${player.name} [${piece.label}]: ${tile.text} → ${dest}번 칸으로 후퇴!`);
+        setTimeout(() => {
+          piece.pos = dest;
+          renderPiecesOnBoard();
+          advanceTurn();
+        }, 650);
+        return;
+      }
+
+      // 4. 망나뇽 응원 보너스 칸 (14, 24, 36번)
+      if (tile.dragoniteTile) {
+        playSfx('dragonite');
+        const giveBonusMove = Math.random() < 0.5;
+        if (giveBonusMove) {
+          const bonusDest = Math.min(TOTAL_TILES, piece.pos + 3);
+          showEventBanner('🐲 망나뇽의 응원! +3칸 추가 비행!', `${piece.pos}번에서 ${bonusDest}번 칸까지 날아갑니다!`, 'bg-amber-50 border-amber-500 text-amber-950', 'dragonite');
+          triggerVisualEffect('🐲 망나뇽 응원 +3칸!', '하늘을 날아 3칸 더 앞으로 이동합니다!', 'from-orange-500 to-amber-500');
+          document.getElementById('dragonite-speech').textContent = `"힘내라구! 내가 날개로 3칸 더 데려다줄게! 🐲✨"`;
+          addLog(`🐲 망나뇽의 응원으로 ${player.name}의 [${piece.label}]이(가) ${bonusDest}번 칸으로 날아갔습니다!`);
+          setTimeout(() => {
+            piece.pos = bonusDest;
+            renderPiecesOnBoard();
+            if (piece.pos >= TOTAL_TILES) {
+              resolveTileLanding(player, piece);
+            } else {
+              advanceTurn();
+            }
+          }, 650);
+        } else {
+          const itemKeys = ['swap', 'ban', 'boost10'];
+          const itemNames = { swap: '🔄 위치바꾸기', ban: '🚫 1~2번금지', boost10: '⚡ 10%로 8칸' };
+          const picked = itemKeys[Math.floor(Math.random() * itemKeys.length)];
+          player.items[picked] += 1;
+          showEventBanner('🐲 망나뇽의 크리스마스 선물!', `[${itemNames[picked]}] 아이템 1개를 획득했습니다!`, 'bg-amber-50 border-amber-500 text-amber-950', 'dragonite');
+          triggerVisualEffect('🎁 망나뇽 아이템 선물!', `${itemNames[picked]} 획득!`, 'from-red-500 to-emerald-600');
+          document.getElementById('dragonite-speech').textContent = `"메리 크리스마스! 특별 아이템 [${itemNames[picked]}] 선물이야! 🎁🐲"`;
+          addLog(`🐲 망나뇽이 ${player.name} 님에게 [${itemNames[picked]}] 아이템을 선물했습니다!`);
+          advanceTurn();
+        }
+        return;
+      }
+
+      advanceTurn();
+    }
+
+    function useItem(type) {
+      if (gameState.phase !== 'ROLL') return;
+      const player = gameState.players[gameState.currentPlayerIdx];
+      if (!player || player.items[type] <= 0) return;
+
+      if (type === 'swap') {
+        const others = gameState.players.filter(p => p.id !== player.id);
+        if (others.length === 0) {
+          addLog('⚠️ 위치를 바꿀 상대 플레이어가 없습니다.');
+          return;
+        }
+        const myActivePieces = player.pieces.filter(pc => pc.pos < TOTAL_TILES);
+        if (myActivePieces.length === 0) return;
+        const myBehind = myActivePieces.reduce((a, b) => (a.pos <= b.pos ? a : b));
+
+        let targetLeader = null;
+        let targetOwner = null;
+        others.forEach(op => {
+          op.pieces.forEach(pc => {
+            if (pc.pos < TOTAL_TILES && (!targetLeader || pc.pos > targetLeader.pos)) {
+              targetLeader = pc;
+              targetOwner = op;
+            }
+          });
+        });
+
+        if (!targetLeader) {
+          addLog('⚠️ 위치를 바꿀 수 있는 상대 말이 없습니다.');
+          return;
+        }
+
+        player.items.swap -= 1;
+
+        if (Math.random() < 0.30) {
+          const tempPos = myBehind.pos;
+          myBehind.pos = targetLeader.pos;
+          targetLeader.pos = tempPos;
+
+          playSfx('item');
+          triggerVisualEffect('🔄 30% 위치 바꾸기 성공!', `${player.name}(${myBehind.pos}번) ↔ ${targetOwner.name}(${targetLeader.pos}번)`, 'from-sky-500 to-indigo-600', { shake: true });
+          addLog(`🔄 [아이템 성공!] 30% 확률을 뚫고 ${player.name}의 [${myBehind.label}]과(와) ${targetOwner.name}의 [${targetLeader.label}] 위치가 뒤바뀌었습니다!`);
+        } else {
+          playSfx('slide');
+          triggerVisualEffect('💨 위치 바꾸기 실패! (30% 불발)', '아쉽지만 위치가 바뀌지 않았습니다. 주사위를 굴려주세요!', 'from-slate-600 to-slate-800');
+          addLog(`💨 [아이템 실패] ${player.name} 님의 [30% 위치 바꾸기]가 아쉽게 빗나갔습니다.`);
+        }
+        updateControlUI();
+      } else if (type === 'ban') {
+        const others = gameState.players.filter(p => p.id !== player.id);
+        if (others.length === 0) {
+          addLog('⚠️ 금지 효과를 걸 상대 플레이어가 없습니다.');
+          return;
+        }
+        player.items.ban -= 1;
+        const nextIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+        const target = gameState.players[nextIdx];
+        const banCount = Math.random() < 0.5 ? 1 : 2;
+        target.skipTurns += banCount;
+
+        playSfx('item');
+        triggerVisualEffect(`🚫 ${target.name} ${banCount}번 금지!`, `${target.name} 님이 다음 ${banCount}턴 동안 움직일 수 없습니다!`, 'from-rose-600 to-red-800', { shake: true });
+        addLog(`🚫 [아이템] ${player.name} 님이 ${target.name} 님에게 [${banCount}턴 이동 금지]를 걸었습니다!`);
+        updateControlUI();
+      } else if (type === 'boost10') {
+        player.items.boost10 -= 1;
+        if (gameState.adminAlways8 || Math.random() < 0.10) {
+          addLog(`⚡ [아이템] ${player.name} 님의 [10%로 8칸] 도전 대성공!!`);
+          handleRollDice(8);
+        } else {
+          playSfx('slide');
+          triggerVisualEffect('💨 아쉽다! 10% 도전 실패!', '90% 확률로 불발되었지만 주사위는 계속 굴릴 수 있어요!', 'from-slate-600 to-slate-800');
+          addLog(`💨 [아이템] ${player.name} 님의 [10%로 8칸] 도전이 아쉽게 빗나갔습니다.`);
+          updateControlUI();
+        }
+      }
+    }
+
+    const ADMIN_PASSCODE = '7649609';
+    let adminFailedAttempts = 0;
+    let adminLockUntil = 0;
+    let adminLockTimer = null;
+
+    function updateAdminLockUI() {
+      const inputEl = document.getElementById('admin-password-input');
+      const btnEl = document.getElementById('admin-verify-btn');
+      const errEl = document.getElementById('admin-auth-error');
+      if (!inputEl || !btnEl || !errEl) return;
+
+      const remainMs = adminLockUntil - Date.now();
+      if (remainMs > 0) {
+        const sec = Math.ceil(remainMs / 1000);
+        inputEl.disabled = true;
+        btnEl.disabled = true;
+        errEl.textContent = `⏳ 5회 오류로 잠겼습니다. ${sec}초 후에 다시 시도하세요.`;
+      } else {
+        if (adminLockTimer) {
+          clearInterval(adminLockTimer);
+          adminLockTimer = null;
+        }
+        if (adminLockUntil > 0) {
+          adminLockUntil = 0;
+          adminFailedAttempts = 0;
+          errEl.textContent = '';
+        }
+        inputEl.disabled = false;
+        btnEl.disabled = false;
+      }
+    }
+
+    function handleAdminButtonClick() {
+      if (gameState.isAdmin) {
+        const panel = document.getElementById('admin-panel');
+        panel.classList.toggle('hidden');
+      } else {
+        document.getElementById('admin-password-input').value = '';
+        if (Date.now() >= adminLockUntil) {
+          document.getElementById('admin-auth-error').textContent = '';
+        }
+        document.getElementById('admin-auth-modal').classList.remove('hidden');
+        document.getElementById('admin-auth-modal').classList.add('flex');
+        updateAdminLockUI();
+        if (Date.now() >= adminLockUntil) {
+          setTimeout(() => document.getElementById('admin-password-input').focus(), 50);
+        }
+      }
+    }
+
+    function closeAdminAuthModal() {
+      document.getElementById('admin-auth-modal').classList.add('hidden');
+      document.getElementById('admin-auth-modal').classList.remove('flex');
+    }
+
+    function triggerAdminPanelDropEffect() {
+      const panel = document.getElementById('admin-panel');
+      if (!panel) return;
+      panel.classList.remove('hidden', 'admin-drop-slam');
+      void panel.offsetWidth;
+      panel.classList.add('admin-drop-slam');
+
+      // 착지 시점(약 380ms)에 맞춰 패널 자리에서 펑! 충격파 & 파티클 폭발
+      setTimeout(() => {
+        const rect = panel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const fxLayer = document.getElementById('fx-layer');
+
+        if (fxLayer && rect.width > 0) {
+          const ring = document.createElement('div');
+          ring.className = 'dice-shockwave';
+          ring.style.left = `${cx}px`;
+          ring.style.top = `${cy}px`;
+          ring.style.borderColor = '#a855f7';
+          fxLayer.appendChild(ring);
+          setTimeout(() => ring.remove(), 700);
+
+          const boomIcons = ['💥', '⚡', '🛠️', '✨', '👑'];
+          for (let i = 0; i < 16; i++) {
+            const spark = document.createElement('div');
+            spark.textContent = boomIcons[i % boomIcons.length];
+            spark.style.position = 'fixed';
+            spark.style.left = `${cx}px`;
+            spark.style.top = `${cy}px`;
+            spark.style.fontSize = (18 + Math.random() * 12) + 'px';
+            spark.style.transition = 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+            spark.style.zIndex = '65';
+            fxLayer.appendChild(spark);
+
+            const angle = (Math.PI * 2 * i) / 16;
+            const dist = 80 + Math.random() * 110;
+            requestAnimationFrame(() => {
+              spark.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.3) rotate(300deg)`;
+              spark.style.opacity = '0';
+            });
+            setTimeout(() => spark.remove(), 850);
+          }
+        }
+        playSfx('jackpot');
+        triggerVisualEffect('💥 펑! 관리자 권한 강림!', '모든 관리자 제어 및 특수 스킬이 활성화되었습니다!', 'from-purple-600 via-amber-500 to-red-600', { shake: true });
+      }, 360);
+    }
+
+    function verifyAdminPassword() {
+      if (Date.now() < adminLockUntil) {
+        updateAdminLockUI();
+        return;
+      }
+
+      const inputEl = document.getElementById('admin-password-input');
+      const input = inputEl.value.trim();
+
+      if (input === ADMIN_PASSCODE) {
+        adminFailedAttempts = 0;
+        adminLockUntil = 0;
+        gameState.isAdmin = true;
+        closeAdminAuthModal();
+        document.getElementById('admin-active-badge').classList.remove('hidden');
+        syncAdminSelects();
+        triggerAdminPanelDropEffect();
+        addLog('🛠️ 관리자 권한(Admin Mode)이 잠금 해제되었습니다.');
+      } else {
+        adminFailedAttempts++;
+        inputEl.value = '';
+        playSfx('slide');
+        if (adminFailedAttempts >= 5) {
+          adminLockUntil = Date.now() + 30000;
+          updateAdminLockUI();
+          if (adminLockTimer) clearInterval(adminLockTimer);
+          adminLockTimer = setInterval(updateAdminLockUI, 250);
+          addLog('🔒 관리자 비밀번호 5회 오류로 30초 동안 잠겼습니다.');
+        } else {
+          document.getElementById('admin-auth-error').textContent = `❌ 비밀번호가 틀렸습니다. (${adminFailedAttempts}/5회 실패)`;
+        }
+      }
+    }
+
+    function lockAdminMode() {
+      gameState.isAdmin = false;
+      gameState.adminAlways8 = false;
+      const alwaysBtn = document.getElementById('btn-admin-always8');
+      if (alwaysBtn) alwaysBtn.textContent = '⚡ 100% 대박 모드: OFF';
+      document.getElementById('admin-panel').classList.add('hidden');
+      document.getElementById('admin-active-badge').classList.add('hidden');
+      addLog('🔒 관리자 권한이 잠겼습니다.');
+    }
+
+    function syncAdminSelects() {
+      const pSel = document.getElementById('admin-target-player');
+      if (!pSel) return;
+      pSel.innerHTML = gameState.players.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      syncAdminPieceSelect();
+    }
+
+    function syncAdminPieceSelect() {
+      const pSel = document.getElementById('admin-target-player');
+      const tSel = document.getElementById('admin-target-piece');
+      if (!pSel || !tSel) return;
+      const player = gameState.players[Number(pSel.value)] || gameState.players[0];
+      if (!player) return;
+      tSel.innerHTML = player.pieces.map(pc => `<option value="${pc.id}">${pc.label}</option>`).join('');
+    }
+
+    function adminForceDice(val) {
+      if (!gameState.isAdmin) return;
+      if (gameState.phase !== 'ROLL') gameState.phase = 'ROLL';
+      handleRollDice(val);
+    }
+
+    function adminTeleportPiece() {
+      if (!gameState.isAdmin) return;
+      const pId = Number(document.getElementById('admin-target-player').value);
+      const pcId = document.getElementById('admin-target-piece').value;
+      const dest = Math.max(1, Math.min(TOTAL_TILES, Number(document.getElementById('admin-target-tile').value) || 1));
+
+      const player = gameState.players[pId];
+      const piece = player && player.pieces.find(pc => pc.id === pcId);
+      if (!piece) return;
+
+      piece.pos = dest;
+      renderPiecesOnBoard();
+      updateControlUI();
+      playSfx('item');
+      addLog(`🛠️ [관리자] ${player.name}의 [${piece.label}]을(를) ${dest}번 칸으로 이동했습니다.`);
+    }
+
+    function adminGiveItem(type) {
+      if (!gameState.isAdmin) return;
+      const pId = Number(document.getElementById('admin-target-player').value);
+      const player = gameState.players[pId];
+      if (!player) return;
+
+      if (type === 'all') {
+        player.items.swap += 3;
+        player.items.ban += 3;
+        player.items.boost10 += 3;
+      } else {
+        player.items[type] += 1;
+      }
+      playSfx('item');
+      updateControlUI();
+      addLog(`🛠️ [관리자] ${player.name} 님에게 아이템을 지급했습니다.`);
+    }
+
+    function adminToggleSkip(delta) {
+      if (!gameState.isAdmin) return;
+      const pId = Number(document.getElementById('admin-target-player').value);
+      const player = gameState.players[pId];
+      if (!player) return;
+      player.skipTurns = Math.max(0, player.skipTurns + delta);
+      updateControlUI();
+      addLog(`🛠️ [관리자] ${player.name} 님의 금지 턴: ${player.skipTurns}턴`);
+    }
+
+    function adminForceNextTurn() {
+      if (!gameState.isAdmin) return;
+      addLog('🛠️ [관리자] 강제로 다음 플레이어에게 턴을 넘겼습니다.');
+      advanceTurn();
+    }
+
+    function adminInstantWin() {
+      if (!gameState.isAdmin) return;
+      const pId = Number(document.getElementById('admin-target-player').value);
+      const player = gameState.players[pId];
+      if (!player) return;
+      player.pieces.forEach(pc => { pc.pos = TOTAL_TILES; });
+      renderPiecesOnBoard();
+      gameState.phase = 'GAMEOVER';
+      playSfx('jackpot');
+      document.getElementById('winner-title').textContent = `🏆 ${player.name} 우승!`;
+      document.getElementById('winner-desc').textContent = `${player.name} 님의 모든 말이 42번 도착 칸에 골인했습니다!`;
+      document.getElementById('victory-modal').classList.remove('hidden');
+      document.getElementById('victory-modal').classList.add('flex');
+      updateControlUI();
+    }
+
+    function adminSkillResetAll() {
+      if (!gameState.isAdmin) return;
+      gameState.players.forEach(p => {
+        p.pieces.forEach(pc => { pc.pos = 1; });
+      });
+      renderPiecesOnBoard();
+      updateControlUI();
+      playSfx('slide');
+      triggerVisualEffect('☄️ 전원 1번 출발 리셋!', '관리자 스킬로 모든 말이 출발선으로 돌아갔습니다!', 'from-rose-600 to-slate-900', { shake: true });
+      addLog('🛠️ [관리자 스킬] 모든 플레이어의 말을 1번 출발 칸으로 초기화했습니다.');
+    }
+
+    function adminSkillShuffleAll() {
+      if (!gameState.isAdmin) return;
+      const allPieces = [];
+      gameState.players.forEach(p => p.pieces.forEach(pc => allPieces.push(pc)));
+      if (allPieces.length < 2) return;
+
+      const positions = allPieces.map(pc => pc.pos);
+      for (let i = positions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [positions[i], positions[j]] = [positions[j], positions[i]];
+      }
+      allPieces.forEach((pc, idx) => { pc.pos = positions[idx]; });
+
+      renderPiecesOnBoard();
+      updateControlUI();
+      playSfx('item');
+      triggerVisualEffect('🌪️ 전원 위치 대셔플!', '모든 말의 위치가 무작위로 뒤섞였습니다!', 'from-cyan-500 via-blue-600 to-purple-700', { shake: true });
+      addLog('🛠️ [관리자 스킬] 모든 말의 위치를 무작위로 뒤섞었습니다!');
+    }
+
+    function adminToggleAlways8() {
+      if (!gameState.isAdmin) return;
+      gameState.adminAlways8 = !gameState.adminAlways8;
+      const btn = document.getElementById('btn-admin-always8');
+      if (btn) {
+        btn.textContent = gameState.adminAlways8 ? '⚡ 100% 대박 모드: ON' : '⚡ 100% 대박 모드: OFF';
+        btn.className = gameState.adminAlways8
+          ? 'py-1.5 px-2 rounded-lg bg-amber-400 text-slate-950 font-black cursor-pointer shadow'
+          : 'py-1.5 px-2 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 font-extrabold cursor-pointer';
+      }
+      playSfx('item');
+      addLog(`🛠️ [관리자 스킬] 100% 8칸 대박 모드가 [${gameState.adminAlways8 ? 'ON' : 'OFF'}] 되었습니다.`);
+    }
+
+    function adminSkillPushBack() {
+      if (!gameState.isAdmin) return;
+      const pId = Number(document.getElementById('admin-target-player').value);
+      const player = gameState.players[pId];
+      if (!player) return;
+
+      player.pieces.forEach(pc => {
+        pc.pos = Math.max(1, pc.pos - 5);
+      });
+      renderPiecesOnBoard();
+      updateControlUI();
+      playSfx('slide');
+      triggerVisualEffect(`💥 ${player.name} 5칸 후퇴!`, `${player.name} 님의 모든 말이 5칸 뒤로 밀려났습니다!`, 'from-orange-600 to-red-800', { shake: true });
+      addLog(`🛠️ [관리자 스킬] ${player.name} 님의 모든 말을 5칸 후퇴시켰습니다.`);
+    }
+    /**
+     * 13. 초기 부팅
+     */
+    window.addEventListener('resize', () => renderBoardConnectors());
+    window.onload = function () {
+      document.getElementById('header-dragonite-icon').innerHTML = DRAGONITE_SVG('#fb923c', '#c2410c');
+      document.getElementById('dragonite-mascot-slot').innerHTML = DRAGONITE_SVG('#fb923c', '#c2410c');
+      startNewGame();
+    };
+  </script>
+</body>
+</html>
