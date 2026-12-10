@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>산타의 기후수호 대작전 - 크리스마스 지구 지킴이 보드게임</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --xmas-green: #0f3d2e;
+            --xmas-dark-green: #071e16;
+            --xmas-red: #c92a2a;
+            --xmas-gold: #fcc419;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #071b26;
+            color: #fff;
+            overflow-x: hidden;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* 전체 화면 실사 크리스마스 설경 배경 */
+        .bg-real-photo {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-real-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.68) contrast(1.06) saturate(1.15);
+            transform: scale(1.02);
+        }
+        .bg-real-photo::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(7, 25, 38, 0.25) 0%, rgba(4, 15, 24, 0.72) 100%);
+        }
+
+        /* 눈 내리는 캔버스 */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* 상단 반짝이는 크리스마스 전구 */
+        .lights-bar {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            padding: 5px 0;
+            position: relative;
+            z-index: 15;
+            background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+        }
+        .light-bulb {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            animation: twinkle 1.4s infinite alternate;
+        }
+        .light-bulb:nth-child(4n+1) { background: #ff6b6b; box-shadow: 0 0 12px #ff6b6b; animation-delay: 0s; }
+        .light-bulb:nth-child(4n+2) { background: #fcc419; box-shadow: 0 0 12px #fcc419; animation-delay: 0.35s; }
+        .light-bulb:nth-child(4n+3) { background: #51cf66; box-shadow: 0 0 12px #51cf66; animation-delay: 0.7s; }
+        .light-bulb:nth-child(4n+4) { background: #339af0; box-shadow: 0 0 12px #339af0; animation-delay: 1.05s; }
+
+        @keyframes twinkle {
+            0% { opacity: 0.35; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 정사각형 9x9 외곽 32칸 보드게임 말판 */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            gap: 3px;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 780px;
+            margin: 0 auto;
+            background: rgba(6, 26, 20, 0.88);
+            padding: 7px;
+            border-radius: 22px;
+            border: 4px solid #fcc419;
+            box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8), inset 0 0 25px rgba(252, 196, 25, 0.25);
+            position: relative;
+            z-index: 5;
+        }
+
+        .board-cell {
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2px;
+            position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+            overflow: hidden;
+            text-align: center;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.28);
+        }
+
+        .board-cell.active-tile {
+            box-shadow: 0 0 16px #fff, 0 0 24px #fcc419, inset 0 0 10px #fff;
+            transform: scale(1.06);
+            z-index: 15;
+            border: 2px solid #fff !important;
+        }
+
+        /* 칸 타입별 컬러 테마 */
+        .tile-start { background: linear-gradient(135deg, #ffd43b, #f08c00); color: #1a1a1a; border: 2px solid #fff; }
+        .tile-finish {
+            background: repeating-linear-gradient(45deg, #c92a2a, #c92a2a 7px, #fcc419 7px, #fcc419 14px);
+            color: #fff;
+            border: 2px solid #fff;
+            text-shadow: 0 1px 3px #000;
+        }
+        .tile-eco { background: linear-gradient(145deg, #2b8a3e, #14532d); color: #fff; border: 1px solid #8ce99a; }
+        .tile-bad { background: linear-gradient(145deg, #c92a2a, #7f1d1d); color: #fff; border: 1px solid #ffa8a8; }
+        .tile-item { background: linear-gradient(145deg, #5f3dc4, #312e81); color: #fff; border: 1px solid #d0bfff; }
+        .tile-quiz { background: linear-gradient(145deg, #0b7285, #164e63); color: #fff; border: 1px solid #99e9f2; }
+        .tile-bonus { background: linear-gradient(145deg, #d9480f, #9a3412); color: #fff; border: 1px solid #ffd8a8; }
+
+        /* 보드판 중앙 내부 광장 (실사 크리스마스 사진 선명 노출) */
+        .board-center {
+            grid-column: 2 / 9;
+            grid-row: 2 / 9;
+            border-radius: 16px;
+            border: 3px solid rgba(252, 196, 25, 0.85);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.45);
+        }
+
+        /* 중앙 광장 실사 사진 레이어 */
+        .center-real-photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            z-index: 0;
+            filter: brightness(0.95) contrast(1.06) saturate(1.18);
+            transition: transform 8s ease-in-out;
+        }
+        .board-center:hover .center-real-photo {
+            transform: scale(1.04);
+        }
+
+        /* 사진 가독성을 위한 상/하단 부드러운 비네팅만 적용해 중앙 풍경을 선명히 유지 */
+        .center-photo-vignette {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(
+                180deg,
+                rgba(5, 22, 18, 0.62) 0%,
+                rgba(5, 22, 18, 0.12) 38%,
+                rgba(5, 22, 18, 0.15) 62%,
+                rgba(5, 22, 18, 0.72) 100%
+            );
+            pointer-events: none;
+        }
+
+        /* 말(토큰) 컨테이너 및 바운스 효과 */
+        .tokens-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 1px;
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            padding: 1px;
+        }
+
+        .player-token {
+            font-size: 1.05rem;
+            line-height: 1;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.9));
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 50%;
+            width: 21px;
+            height: 21px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #222;
+        }
+
+        @media (min-width: 640px) {
+            .player-token {
+                font-size: 1.35rem;
+                width: 27px;
+                height: 27px;
+            }
+        }
+
+        .token-active {
+            animation: tokenBounce 0.75s infinite alternate;
+            border-color: #fcc419;
+            box-shadow: 0 0 12px #fcc419, 0 0 4px #fff;
+            z-index: 12;
+        }
+
+        @keyframes tokenBounce {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-5px) scale(1.15); }
+        }
+
+        /* 클릭형 입체 주사위 버튼 */
+        .dice-btn {
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(145deg, #ffffff, #e9ecef);
+            border-radius: 16px;
+            box-shadow: 0 6px 0 #adb5bd, 0 12px 22px rgba(0,0,0,0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            color: #c92a2a;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            border: 3px solid #fcc419;
+            position: relative;
+        }
+
+        @media (min-width: 640px) {
+            .dice-btn {
+                width: 78px;
+                height: 78px;
+                font-size: 2.7rem;
+            }
+        }
+
+        .dice-btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 8px 0 #adb5bd, 0 14px 25px rgba(252,196,25,0.45);
+        }
+
+        .dice-btn:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #adb5bd, 0 4px 8px rgba(0,0,0,0.5);
+        }
+
+        .dice-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .dice-rolling {
+            animation: diceShake 0.36s infinite linear;
+        }
+
+        @keyframes diceShake {
+            0% { transform: rotate(0deg) scale(1.1); }
+            25% { transform: rotate(16deg) scale(1.16); }
+            50% { transform: rotate(0deg) scale(1.1); }
+            75% { transform: rotate(-16deg) scale(1.16); }
+            100% { transform: rotate(0deg) scale(1.1); }
+        }
+
+        /* 크리스마스 입체 버튼 */
+        .xmas-btn {
+            background: linear-gradient(180deg, #e03131 0%, #9b1c1c 100%);
+            border: 2px solid #fcc419;
+            box-shadow: 0 4px 0 #631010, 0 8px 16px rgba(0,0,0,0.5);
+            transition: all 0.15s;
+        }
+        .xmas-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .xmas-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #631010;
+        }
+
+        .xmas-btn-green {
+            background: linear-gradient(180deg, #2f9e44 0%, #166534 100%);
+            border: 2px solid #fcc419;
+            box-shadow: 0 4px 0 #0d3b1e, 0 8px 16px rgba(0,0,0,0.5);
+        }
+
+        /* 음표 춤추는 애니메이션 */
+        @keyframes noteFloat {
+            0%, 100% { transform: translateY(0) rotate(-6deg); }
+            50% { transform: translateY(-3px) rotate(8deg); }
+        }
+        .music-playing-icon {
+            display: inline-block;
+            animation: noteFloat 0.9s infinite ease-in-out;
+        }
+
+        /* 모달 등장 애니메이션 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.86) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 전체 화면 실사 크리스마스 설경 배경 사진 -->
+    <div class="bg-real-photo">
+        <img
+            src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=1800&q=85"
+            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80';"
+            alt="눈 내리는 크리스마스 겨울 숲 배경">
+    </div>
+
+    <!-- 눈 내리는 캔버스 -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- 상단 크리스마스 전구 장식 -->
+    <div class="lights-bar" id="lightsBar"></div>
+
+    <!-- 상단 헤더 (BGM 캐럴 음악 버튼 + 효과음 버튼 포함) -->
+    <header class="relative z-20 py-2 px-3 sm:px-6 flex flex-wrap items-center justify-between max-w-7xl mx-auto w-full gap-2">
+        <div class="flex items-center gap-2 bg-black/45 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-amber-400/50 shadow-lg">
+            <span class="text-xl sm:text-2xl">🎄</span>
+            <h1 class="font-jua text-lg sm:text-2xl text-amber-300 drop-shadow tracking-wide">
+                산타의 기후수호 대작전
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- 크리스마스 캐럴 BGM 토글 버튼 -->
+            <button id="bgmToggleBtn" onclick="toggleBgm()" class="bg-red-900/85 hover:bg-red-800 border border-amber-400/70 text-amber-200 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md transition">
+                <span id="bgmIcon" class="music-playing-icon">🎵</span>
+                <span id="bgmLabel">캐럴 BGM ON</span>
+            </button>
+
+            <!-- 효과음 토글 버튼 -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-emerald-900/85 hover:bg-emerald-800 border border-amber-400/70 text-amber-200 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1 shadow-lg backdrop-blur-md transition">
+                <span id="soundIcon">🔊</span>
+                <span class="hidden sm:inline">효과음</span>
+            </button>
+
+            <!-- 처음으로 초기화 버튼 -->
+            <button onclick="openResetConfirm()" class="bg-slate-900/85 hover:bg-slate-800 border border-amber-400/60 text-amber-200 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg backdrop-blur-md transition">
+                처음으로
+            </button>
+        </div>
+    </header>
+
+    <!-- 1. 게임 시작 및 설정 화면 -->
+    <main id="setupScreen" class="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-emerald-950/88 border-4 border-amber-400 rounded-3xl overflow-hidden max-w-2xl w-full shadow-2xl backdrop-blur-md modal-pop">
+            <!-- 상단 고화질 실사 크리스마스 히어로 배너 -->
+            <div class="relative h-44 sm:h-52 w-full overflow-hidden">
+                <img
+                    src="https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1400&q=85"
+                    onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=1200&q=80';"
+                    alt="반짝이는 크리스마스 트리와 눈 내리는 겨울 마을"
+                    class="w-full h-full object-cover object-center">
+                <div class="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/35 to-transparent"></div>
+                <div class="absolute bottom-3 left-4 right-4 text-center">
+                    <span class="inline-block bg-red-600/95 border border-amber-300 text-amber-200 text-[11px] sm:text-xs font-bold px-3 py-0.5 rounded-full mb-1 shadow">
+                        🌍 지구 평균 온도 +1.5°C 상승 저지 프로젝트
+                    </span>
+                    <h2 class="font-jua text-2xl sm:text-4xl text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+                        화이트 크리스마스를 지켜라!
+                    </h2>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-6">
+                <!-- 기후변화 핵심 선언 문구 박스 -->
+                <div class="bg-black/45 border border-emerald-500/50 rounded-2xl p-3 sm:p-3.5 mb-5 text-center">
+                    <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                        산업화 이후 지구 온도가 이미 <strong class="text-red-400">약 1.2°C 상승</strong>하면서 북극 빙하와 산타 마을의 눈이 빠르게 녹고 있어요.<br>
+                        <strong class="text-amber-300">탄소중립·재생에너지·숲 가꾸기</strong>를 실천하며 <strong class="text-cyan-300">도착 지점(FINISH)</strong>까지 완주해 화이트 크리스마스를 지켜주세요!
+                    </p>
+                </div>
+
+                <!-- 플레이어 인원 / 완주 바퀴 수 / 목표 점수 설정 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <div class="bg-emerald-900/65 p-3 rounded-2xl border border-emerald-600/60">
+                        <label class="block text-amber-300 font-bold text-xs mb-1.5">👥 플레이어 수 (최대 4명)</label>
+                        <div class="grid grid-cols-3 gap-1.5" id="playerCountBtns">
+                            <button type="button" onclick="setPlayerCount(2)" class="count-btn py-1.5 rounded-xl font-bold text-xs border border-amber-400 bg-amber-400 text-emerald-950">2명</button>
+                            <button type="button" onclick="setPlayerCount(3)" class="count-btn py-1.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-800 text-white">3명</button>
+                            <button type="button" onclick="setPlayerCount(4)" class="count-btn py-1.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-800 text-white">4명</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-900/65 p-3 rounded-2xl border border-emerald-600/60">
+                        <label class="block text-amber-300 font-bold text-xs mb-1.5">🏁 완주 바퀴 수 (32칸/바퀴)</label>
+                        <select id="targetLapsSelect" class="w-full bg-emerald-950 border border-amber-400/70 rounded-xl px-2.5 py-1.5 text-white font-bold text-xs focus:outline-none">
+                            <option value="2">2바퀴 완주 (표준 · 약 15분)</option>
+                            <option value="3" selected>3바퀴 완주 (롱게임 · 약 25분)</option>
+                            <option value="4">4바퀴 완주 (마라톤 · 약 35분)</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-emerald-900/65 p-3 rounded-2xl border border-emerald-600/60">
+                        <label class="block text-amber-300 font-bold text-xs mb-1.5">🏆 도착 필요 에코 점수</label>
+                        <select id="targetScoreSelect" class="w-full bg-emerald-950 border border-amber-400/70 rounded-xl px-2.5 py-1.5 text-white font-bold text-xs focus:outline-none">
+                            <option value="150">150점 이상</option>
+                            <option value="220" selected>220점 이상 (추천)</option>
+                            <option value="300">300점 이상 (고난도)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 플레이어 캐릭터 선택 (산타, 루돌프, 선물, 트리) -->
+                <div class="mb-5">
+                    <h3 class="text-amber-300 font-bold text-xs sm:text-sm mb-2 flex items-center justify-between">
+                        <span>🎭 캐릭터 및 이름 설정</span>
+                        <span class="text-[11px] text-emerald-300 font-normal">산타 🎅 · 루돌프 🦌 · 선물 🎁 · 트리 🎄</span>
+                    </h3>
+                    <div id="playerSetupList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- 게임 시작 버튼 (클릭 시 캐럴 BGM 자동 시작) -->
+                <button onclick="startGame()" class="w-full xmas-btn font-jua text-xl sm:text-2xl text-amber-200 py-3.5 rounded-2xl tracking-wider flex items-center justify-center gap-2">
+                    <span>🎄 캐럴과 함께 게임 시작하기!</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 2. 메인 보드게임 플레이 화면 -->
+    <main id="gameScreen" class="hidden relative z-10 flex-1 max-w-7xl mx-auto w-full p-2 sm:p-4 flex flex-col lg:flex-row gap-3 sm:gap-4 items-center lg:items-start justify-center">
+
+        <!-- 왼쪽/중앙: 정사각형 32칸 크리스마스 보드판 -->
+        <div class="w-full lg:w-[64%] flex flex-col items-center">
+            <div class="board-grid" id="boardGrid">
+                <!-- 보드판 중앙 내부 광장: 진짜 리얼한 크리스마스 트리 & 설경 실사 사진 -->
+                <div class="board-center">
+                    <img
+                        id="centerBoardPhoto"
+                        src="https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1400&q=90"
+                        onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=1200&q=85';"
+                        alt="크리스마스 트리와 겨울 마을 실사 풍경"
+                        class="center-real-photo">
+                    <div class="center-photo-vignette"></div>
+
+                    <!-- 상단: 기후변화 전광판 & 지구 온도 상승 게이지 -->
+                    <div class="relative z-10 w-full flex flex-col gap-1.5">
+                        <div class="bg-black/65 backdrop-blur-md border border-amber-400/75 rounded-xl px-2.5 py-1.5 text-center shadow-lg">
+                            <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold mb-0.5">
+                                <span class="text-cyan-300">🌡️ 지구 온도 지수: <strong id="earthTempText" class="text-amber-300">+1.20°C</strong></span>
+                                <span class="text-emerald-300">목표 <span id="hudGoalText">3바퀴 · 220점</span></span>
+                            </div>
+                            <p id="climateTickerText" class="text-[10px] sm:text-xs text-amber-100 font-medium truncate">
+                                🌍 "지구 온도 1.5°C 상승을 막아야 북극의 눈과 화이트 크리스마스를 지킬 수 있습니다!"
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 중앙 여백: 실사 크리스마스 트리와 겨울 풍경이 선명하게 감상되는 뷰포트 -->
+                    <div class="relative z-10 my-auto pointer-events-none text-center">
+                        <span class="inline-block bg-black/45 backdrop-blur-xs text-amber-200/95 border border-amber-300/40 rounded-full px-3 py-0.5 text-[10px] sm:text-xs font-jua tracking-wide shadow">
+                            ❄️ WHITE CHRISTMAS ECO VILLAGE ❄️
+                        </span>
+                    </div>
+
+                    <!-- 하단: 현재 턴 안내 + 주사위 컨트롤 패널 -->
+                    <div class="relative z-10 w-full flex flex-col items-center gap-1.5">
+                        <div class="w-full bg-black/70 backdrop-blur-md border border-amber-400/80 rounded-2xl p-2 sm:p-2.5 flex items-center justify-between gap-2 shadow-xl">
+                            <!-- 현재 차례 플레이어 정보 -->
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="turnAvatar" class="text-2xl sm:text-3xl bg-white/95 rounded-full w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center border-2 border-amber-400 shrink-0 shadow">🎅</span>
+                                <div class="min-w-0 text-left">
+                                    <div class="text-[10px] text-amber-300 font-bold" id="turnLapBadge">1 / 3 바퀴째</div>
+                                    <div class="font-jua text-sm sm:text-lg text-white truncate" id="turnPlayerName">산타의 차례</div>
+                                    <div id="activeBuffBadge" class="hidden text-[10px] bg-amber-400 text-emerald-950 font-bold px-2 py-0.5 rounded-full mt-0.5 w-fit"></div>
+                                </div>
+                            </div>
+
+                            <!-- 주사위 버튼 및 상태 메시지 -->
+                            <div class="flex items-center gap-2.5 shrink-0">
+                                <div class="text-right hidden sm:block max-w-[140px]">
+                                    <p id="statusMessage" class="text-[11px] text-emerald-200 font-bold leading-snug">
+                                        주사위를 눌러<br>출발하세요!
+                                    </p>
+                                </div>
+                                <button id="diceBtn" onclick="handleRollDice()" class="dice-btn" aria-label="주사위 굴리기">
+                                    <span id="diceFace">🎲</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 모바일용 상태 메시지 바 -->
+                        <p id="mobileStatusMessage" class="sm:hidden text-[11px] text-amber-200 font-bold bg-black/70 px-3 py-1 rounded-full border border-amber-400/40">
+                            주사위를 눌러 이동하세요!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 말판 칸 범례 -->
+            <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2.5 mt-2.5 text-[11px] sm:text-xs bg-black/65 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-amber-400/40 shadow-lg">
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> 출발(0)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-600 border border-amber-300 inline-block"></span> 🏁도착(31)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> 🌱기후대응(+점수)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-700 inline-block"></span> 🏭탄소위기(-점수)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-cyan-700 inline-block"></span> ❓기후퀴즈(+35)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> 🎁에코아이템</span>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 플레이어 순위 현황판, 아이템 가방, 기후변화 실시간 기록 -->
+        <div class="w-full lg:w-[36%] flex flex-col gap-3">
+            <!-- 플레이어 완주 및 점수 현황 -->
+            <div class="bg-emerald-950/88 border-2 border-amber-400/80 rounded-2xl p-3.5 shadow-xl backdrop-blur-md">
+                <div class="flex items-center justify-between mb-2.5 border-b border-emerald-700/70 pb-1.5">
+                    <h2 class="font-jua text-base sm:text-lg text-amber-300 flex items-center gap-1.5">
+                        <span>🏆</span> 지구 지킴이 완주 현황
+                    </h2>
+                    <span class="text-[11px] text-emerald-200 bg-emerald-900/90 px-2.5 py-0.5 rounded-full border border-emerald-500/40">
+                        목표: <strong id="goalBadgeText" class="text-amber-300">3바퀴 & 220점</strong>
+                    </span>
+                </div>
+                <div id="scoreboardList" class="space-y-2"></div>
+            </div>
+
+            <!-- 현재 차례 플레이어 에코 아이템 가방 -->
+            <div class="bg-indigo-950/88 border-2 border-indigo-400/80 rounded-2xl p-3.5 shadow-xl backdrop-blur-md">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-jua text-base sm:text-lg text-indigo-200 flex items-center gap-1.5">
+                        <span>🎒</span> <span id="inventoryOwnerName">산타</span>의 에코 아이템
+                    </h2>
+                    <span class="text-[11px] text-indigo-300">주사위 굴리기 전 사용</span>
+                </div>
+                <div id="inventoryList" class="grid grid-cols-1 gap-1.5 min-h-[68px]"></div>
+            </div>
+
+            <!-- 실시간 기후변화 대응 & 탐험 일지 -->
+            <div class="bg-slate-950/88 border border-emerald-600/60 rounded-2xl p-3 shadow-xl backdrop-blur-md">
+                <h3 class="text-xs font-bold text-amber-300 mb-1.5 flex items-center gap-1">
+                    <span>📜</span> 실시간 기후 수호 일지
+                </h3>
+                <div id="gameLogList" class="text-xs text-emerald-100/95 space-y-1 max-h-32 overflow-y-auto pr-1">
+                    <div class="text-emerald-300">🎄 산타의 기후수호 대작전이 시작되었습니다!</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 3. 기후변화 상/벌/퀴즈/아이템 이벤트 모달 -->
+    <div id="eventModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="eventModalCard" class="bg-emerald-950 border-4 border-amber-400 rounded-3xl p-5 sm:p-6 max-w-md w-full text-center shadow-2xl modal-pop">
+            <div id="eventBadge" class="inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-emerald-700 text-white">기후변화 대응 성공!</div>
+            <div id="eventEmoji" class="text-5xl sm:text-6xl mb-2.5 drop-shadow">☀️</div>
+            <h3 id="eventTitle" class="font-jua text-2xl sm:text-3xl text-amber-300 mb-2">태양광 발전소 건설</h3>
+            <p id="eventDesc" class="text-emerald-100 text-sm leading-relaxed mb-3">
+                깨끗한 태양 에너지로 전기를 만들어 탄소 배출을 크게 줄였습니다!
+            </p>
+
+            <!-- 기후변화 과학 팩트 박스 -->
+            <div id="climateFactBox" class="bg-black/45 border border-cyan-400/50 rounded-xl p-2.5 mb-3 text-left">
+                <div class="text-[11px] font-bold text-cyan-300 mb-0.5">🌍 오늘의 기후변화 팩트</div>
+                <p id="climateFactText" class="text-xs text-slate-200 leading-snug"></p>
+            </div>
+
+            <!-- 기후변화 퀴즈 선택지 영역 -->
+            <div id="quizOptionsBox" class="hidden space-y-2 mb-3 text-left"></div>
+
+            <div id="eventScoreBox" class="bg-black/50 rounded-2xl py-2.5 px-4 mb-4 border border-amber-400/40">
+                <span id="eventScoreText" class="font-jua text-xl sm:text-2xl text-emerald-400">+25 에코 포인트</span>
+            </div>
+
+            <button id="eventConfirmBtn" onclick="closeEventModal()" class="w-full xmas-btn-green font-jua text-lg sm:text-xl text-white py-3 rounded-2xl">
+                확인하고 다음 차례로
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. 황금 주사위 눈 선택 모달 -->
+    <div id="goldenDiceModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-indigo-950 border-4 border-amber-400 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl modal-pop">
+            <div class="text-4xl mb-2">🎲✨</div>
+            <h3 class="font-jua text-2xl text-amber-300 mb-1">황금 주사위 발동!</h3>
+            <p class="text-xs text-indigo-200 mb-4">이동하고 싶은 주사위 숫자를 직접 선택하세요!</p>
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <button onclick="selectGoldenDiceNumber(1)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">1</button>
+                <button onclick="selectGoldenDiceNumber(2)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">2</button>
+                <button onclick="selectGoldenDiceNumber(3)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">3</button>
+                <button onclick="selectGoldenDiceNumber(4)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">4</button>
+                <button onclick="selectGoldenDiceNumber(5)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">5</button>
+                <button onclick="selectGoldenDiceNumber(6)" class="bg-white text-red-700 font-jua text-2xl py-3 rounded-2xl border-2 border-amber-400 hover:scale-105 transition">6</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 최종 완주 시상식 모달 -->
+    <div id="winnerModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-red-900 to-emerald-950 border-4 border-amber-400 rounded-3xl overflow-hidden max-w-lg w-full text-center shadow-2xl modal-pop">
+            <div class="relative h-36 w-full overflow-hidden">
+                <img
+                    src="https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1200&q=85"
+                    onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=1200&q=80';"
+                    alt="화이트 크리스마스 축제"
+                    class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-red-950 via-red-950/35 to-transparent"></div>
+                <div class="absolute bottom-2 inset-x-0 text-4xl">🏆🎄🎅</div>
+            </div>
+            <div class="p-5 sm:p-6">
+                <h2 class="font-jua text-2xl sm:text-3xl text-amber-300 mb-1">화이트 크리스마스 수호 완료!</h2>
+                <p class="text-xs sm:text-sm text-amber-100 mb-4">
+                    여러분의 친환경 실천 덕분에 지구 온도 상승을 막고 눈 내리는 크리스마스를 지켜냈습니다!
+                </p>
+                <div id="finalRankingList" class="space-y-2 mb-5 text-left"></div>
+                <button onclick="resetToSetup()" class="w-full xmas-btn font-jua text-xl text-amber-200 py-3.5 rounded-2xl">
+                    🔄 다시 플레이하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 초기화 확인 모달 (alert/confirm 미사용) -->
+    <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-emerald-950 border-2 border-amber-400 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl modal-pop">
+            <div class="text-3xl mb-2">🎄</div>
+            <h3 class="font-jua text-xl text-amber-300 mb-2">처음 화면으로 돌아갈까요?</h3>
+            <p class="text-xs text-emerald-200 mb-5">현재 진행 중인 게임 기록이 초기화됩니다.</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetConfirm()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-sm">계속하기</button>
+                <button onclick="resetToSetup()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-sm">초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. Web Audio API 크리스마스 캐럴 BGM (뮤직박스 오르골) & 효과음 엔진
+           ========================================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+        let bgmEnabled = true;
+        let bgmTimer = null;
+        let bgmStep = 0;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 크리스마스 캐럴 메들리 악보 (징글벨 + We Wish You a Merry Christmas, 주파수 Hz & 박자 길이)
+        const CAROL_MELODY = [
+            // Jingle Bells 후렴구
+            { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.5 }, // 미 미 미
+            { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.5 }, // 미 미 미
+            { f: 329.63, d: 0.25 }, { f: 392.00, d: 0.25 }, { f: 261.63, d: 0.35 }, { f: 293.66, d: 0.15 }, { f: 329.63, d: 0.8 }, // 미 솔 도 레 미
+            { f: 0, d: 0.2 },
+            { f: 349.23, d: 0.25 }, { f: 349.23, d: 0.25 }, { f: 349.23, d: 0.35 }, { f: 349.23, d: 0.15 }, // 파 파 파 파
+            { f: 349.23, d: 0.25 }, { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.25 }, { f: 329.63, d: 0.25 }, // 파 미 미 미
+            { f: 329.63, d: 0.25 }, { f: 293.66, d: 0.25 }, { f: 293.66, d: 0.25 }, { f: 329.63, d: 0.25 }, // 미 레 레 미
+            { f: 293.66, d: 0.5 }, { f: 392.00, d: 0.5 }, // 레 솔
+            { f: 0, d: 0.25 },
+
+            // We Wish You a Merry Christmas
+            { f: 261.63, d: 0.3 }, // 도
+            { f: 349.23, d: 0.3 }, { f: 349.23, d: 0.15 }, { f: 392.00, d: 0.15 }, { f: 349.23, d: 0.15 }, { f: 329.63, d: 0.15 }, // 파 파솔파미
+            { f: 293.66, d: 0.3 }, { f: 293.66, d: 0.3 }, { f: 293.66, d: 0.3 }, // 레 레 레
+            { f: 392.00, d: 0.3 }, { f: 392.00, d: 0.15 }, { f: 440.00, d: 0.15 }, { f: 392.00, d: 0.15 }, { f: 349.23, d: 0.15 }, // 솔 솔라솔파
+            { f: 329.63, d: 0.3 }, { f: 261.63, d: 0.3 }, { f: 261.63, d: 0.3 }, // 미 도 도
+            { f: 440.00, d: 0.3 }, { f: 440.00, d: 0.15 }, { f: 493.88, d: 0.15 }, { f: 440.00, d: 0.15 }, { f: 392.00, d: 0.15 }, // 라 라시라솔
+            { f: 349.23, d: 0.3 }, { f: 293.66, d: 0.3 }, { f: 261.63, d: 0.15 }, { f: 261.63, d: 0.15 }, // 파 레 도도
+            { f: 293.66, d: 0.3 }, { f: 392.00, d: 0.3 }, { f: 329.63, d: 0.3 }, { f: 349.23, d: 0.7 }, // 레 솔 미 파
+            { f: 0, d: 0.4 }
+        ];
+
+        // 오르골/뮤직박스 음색 연주
+        function playMusicBoxNote(freq, duration) {
+            if (!bgmEnabled || !freq) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                // 기본 맑은 사인파 + 옥타브 배음으로 오르골 벨 사운드 구현
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc1.type = 'sine';
+                osc2.type = 'triangle';
+                osc1.frequency.setValueAtTime(freq * 2, now); // 한 옥타브 위 맑은 오르골 톤
+                osc2.frequency.setValueAtTime(freq, now);     // 따뜻한 저음 베이스 받침
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration * 1.35);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + duration * 1.4);
+                osc2.stop(now + duration * 1.4);
+            } catch (e) {}
+        }
+
+        function startBgmLoop() {
+            stopBgmLoop();
+            if (!bgmEnabled) return;
+            ensureAudioContext();
+
+            function scheduleNextNote() {
+                if (!bgmEnabled) return;
+                const note = CAROL_MELODY[bgmStep % CAROL_MELODY.length];
+                playMusicBoxNote(note.f, note.d);
+                bgmStep++;
+                bgmTimer = setTimeout(scheduleNextNote, note.d * 1000);
+            }
+            scheduleNextNote();
+        }
+
+        function stopBgmLoop() {
+            if (bgmTimer) {
+                clearTimeout(bgmTimer);
+                bgmTimer = null;
+            }
+        }
+
+        function toggleBgm() {
+            bgmEnabled = !bgmEnabled;
+            const icon = document.getElementById('bgmIcon');
+            const label = document.getElementById('bgmLabel');
+            if (bgmEnabled) {
+                icon.textContent = '🎵';
+                icon.classList.add('music-playing-icon');
+                label.textContent = '캐럴 BGM ON';
+                startBgmLoop();
+            } else {
+                icon.textContent = '🔇';
+                icon.classList.remove('music-playing-icon');
+                label.textContent = '캐럴 BGM OFF';
+                stopBgmLoop();
+            }
+        }
+
+        // 효과음 재생기
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'dice') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'step') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'good') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.3);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+                    osc.start(now);
+                    osc.stop(now + 0.55);
+                } else if (type === 'bad') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.linearRampToValueAtTime(125, now + 0.42);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                } else if (type === 'item') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.setValueAtTime(930, now + 0.12);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.14);
+                        g.gain.setValueAtTime(0.17, now + idx * 0.14);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.14 + 0.35);
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.14);
+                        o.stop(now + idx * 0.14 + 0.36);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* =========================================================================
+           2. 눈 내리는 캔버스 애니메이션 & 상단 크리스마스 전구 초기화
+           ========================================================================= */
+        function initDecorations() {
+            const lightsBar = document.getElementById('lightsBar');
+            for (let i = 0; i < 30; i++) {
+                const bulb = document.createElement('div');
+                bulb.className = 'light-bulb';
+                lightsBar.appendChild(bulb);
+            }
+
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakes = Array.from({ length: 110 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 3.4 + 1.1,
+                d: Math.random() * 1.2 + 0.4,
+                swing: Math.random() * Math.PI * 2
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx.beginPath();
+                for (const f of flakes) {
+                    ctx.moveTo(f.x, f.y);
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                }
+                ctx.fill();
+
+                for (const f of flakes) {
+                    f.swing += 0.018;
+                    f.y += f.d + 0.5;
+                    f.x += Math.sin(f.swing) * 0.65;
+                    if (f.y > height) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                }
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+        }
+
+        /* =========================================================================
+           3. 게임 데이터 정의 (캐릭터, 32칸 정사각형 보드판, 기후 퀴즈, 5종 아이템)
+           ========================================================================= */
+        const CHARACTERS = [
+            { id: 'santa', emoji: '🎅', name: '산타' },
+            { id: 'rudolph', emoji: '🦌', name: '루돌프' },
+            { id: 'gift', emoji: '🎁', name: '선물' },
+            { id: 'tree', emoji: '🎄', name: '트리' }
+        ];
+
+        const CLIMATE_SLOGANS = [
+            '🌍 "지구 평균 온도 +1.5°C 상승을 막아야 북극 빙하와 화이트 크리스마스를 지킬 수 있습니다!"',
+            '🌲 "소나무 한 그루는 연간 약 6.6kg의 이산화탄소를 흡수해 지구의 열기를 식혀줍니다."',
+            '⚡ "화석연료 대신 태양광·풍력 재생에너지를 쓰면 온실가스 배출을 획기적으로 줄일 수 있어요!"',
+            '🧊 "북극 해빙이 녹으면 햇빛 반사율(알베도)이 낮아져 지구 온난화가 더욱 가속화됩니다."',
+            '♻️ "일회용품 대신 텀블러와 다회용기를 사용하는 작은 실천이 1.5°C 기적을 만듭니다!"'
+        ];
+
+        const ITEMS_CATALOG = {
+            doubleDice: {
+                id: 'doubleDice',
+                name: '태양광 부스터',
+                emoji: '⚡',
+                desc: '이번 턴 주사위 이동 칸수 2배!'
+            },
+            ecoShield: {
+                id: 'ecoShield',
+                name: '에코 쉴드',
+                emoji: '🛡️',
+                desc: '탄소 위기(벌점) 1회 완벽 방어!'
+            },
+            sleighDash: {
+                id: 'sleighDash',
+                name: '전기 썰매 숏컷',
+                emoji: '🛷',
+                desc: '무탄소 전기 썰매로 즉시 +4칸 전진!'
+            },
+            forestBomb: {
+                id: 'forestBomb',
+                name: '탄소 흡수 숲',
+                emoji: '🌲',
+                desc: '즉시 에코 포인트 +25점 획득!'
+            },
+            goldenDice: {
+                id: 'goldenDice',
+                name: '황금 주사위',
+                emoji: '🎲',
+                desc: '원하는 주사위 숫자(1~6) 직접 선택!'
+            }
+        };
+
+        const CLIMATE_QUIZZES = [
+            {
+                question: '파리기후변화협약에서 지구 평균 온도 상승을 억제하기로 약속한 핵심 한계선은 몇 도일까요?',
+                options: ['① 산업화 이전 대비 1.5°C 이내', '② 산업화 이전 대비 4.5°C 이내', '③ 산업화 이전 대비 7.0°C 이내'],
+                answer: 0,
+                fact: '1.5°C를 넘어 2°C에 도달하면 극한 폭염, 해수면 상승, 산호초 99% 소멸 등 돌이킬 수 없는 기후 위기가 찾아옵니다.'
+            },
+            {
+                question: '대기 중 온실가스 중 지구 온난화에 가장 큰 비중을 차지하는 기체는 무엇일까요?',
+                options: ['① 산소(O₂)', '② 이산화탄소(CO₂)', '③ 질소(N₂)'],
+                answer: 1,
+                fact: '석탄·석유 등 화석연료 연소로 배출되는 이산화탄소는 대기 중에 수백 년간 머무르며 지구의 열을 가둡니다.'
+            },
+            {
+                question: '북극의 하얀 눈과 빙하가 녹을수록 지구 온난화가 더 빨라지는 이유는 무엇일까요?',
+                options: ['① 바닷물이 햇빛 열을 더 많이 흡수해서', '② 눈이 녹으면 바람이 멈춰서', '③ 구름이 모두 사라져서'],
+                answer: 0,
+                fact: '하얀 눈과 빙하는 태양빛의 약 80%를 우주로 반사하지만, 어두운 바다는 열을 흡수해 온난화를 가속합니다.'
+            },
+            {
+                question: '가정에서 탄소 발자국을 줄이기 위한 올바른 기후 수호 행동은 무엇일까요?',
+                options: ['① 안 쓰는 플러그 뽑기 & 대중교통 이용', '② 일회용 플라스틱 컵 매일 사용하기', '③ 겨울철 실내 난방 온도 28도 유지하기'],
+                answer: 0,
+                fact: '대기전력 차단과 대중교통·자전거 이용만으로도 1인당 연간 수백 kg의 이산화탄소를 감축할 수 있습니다.'
+            }
+        ];
+
+        // 32칸 정사각형 외곽 말판 데이터 (0: 출발/완주 게이트, 31: FINISH 도착 지점)
+        const BOARD_TILES = [
+            { id: 0, type: 'start', emoji: '🏁', title: '출발·완주', score: 25, desc: '출발 지점입니다! 한 바퀴를 완주할 때마다 +25 보너스 에코 포인트를 받습니다.', fact: '매년 꾸준히 탄소 배출을 줄여나가는 지속적인 실천이 지구 온도를 지키는 핵심입니다.' },
+            { id: 1, type: 'eco', emoji: '🚲', title: '자전거 출퇴근', score: 20, desc: '자동차 대신 자전거를 타고 이동해 매연을 줄였습니다!', fact: '승용차 대신 자전거로 10km 이동하면 약 2.4kg의 이산화탄소 배출을 줄일 수 있습니다.' },
+            { id: 2, type: 'bad', emoji: '🥤', title: '플라스틱 남용', score: -15, desc: '일회용 플라스틱 컵과 비닐을 무분별하게 사용했습니다.', fact: '플라스틱은 생산부터 폐기까지 막대한 온실가스를 배출하며 분해되는 데 500년 이상 걸립니다.' },
+            { id: 3, type: 'item', emoji: '🎁', title: '산타 에코선물', score: 10, desc: '친환경 산타 선물 상자에서 에코 아이템 1개를 획득했습니다!', fact: '친환경 포장재와 재사용 가능한 선물 보자기를 쓰면 연말 쓰레기를 크게 줄일 수 있습니다.' },
+            { id: 4, type: 'eco', emoji: '🌱', title: '산타숲 나무심기', score: 25, desc: '눈 녹은 언덕에 어린 전나무 묘목을 심어 탄소를 흡수했습니다!', fact: '숲은 지구 육상 생태계 탄소의 약 45%를 저장하는 가장 강력한 자연 탄소 흡수원입니다.' },
+            { id: 5, type: 'quiz', emoji: '❓', title: '기후변화 퀴즈', score: 35, desc: '기후변화 퀴즈를 맞히고 보너스 에코 포인트를 획득하세요!', fact: '기후 위기의 원인을 정확히 아는 것이 행동 변화의 첫걸음입니다.' },
+            { id: 6, type: 'bad', emoji: '🏭', title: '화석연료 과다', score: -20, desc: '석탄 발전소 가동이 늘어나 온실가스가 급증했습니다!', fact: '전 세계 온실가스 배출량의 약 73%가 화석연료 기반 에너지 생산 및 소비에서 발생합니다.' },
+            { id: 7, type: 'eco', emoji: '♻️', title: '완벽 분리배출', score: 20, desc: '종이·유리·캔을 깨끗이 분리배출해 자원 순환을 도왔습니다!', fact: '알루미늄 캔 하나를 재활용하면 새 캔을 만들 때보다 에너지를 95% 절약할 수 있습니다.' },
+            { id: 8, type: 'bonus', emoji: '🦌', title: '무탄소 루돌프', score: 25, desc: '루돌프 특급 썰매를 타고 탄소 배출 없이 3칸 더 앞으로 이동합니다!', move: 3, fact: '내연기관 대신 무탄소 모빌리티로 전환하면 도심 대기질과 기후가 동시에 개선됩니다.' },
+            { id: 9, type: 'bad', emoji: '🌡️', title: '북극 이상고온', score: -20, desc: '지구 온난화로 북극 빙하가 녹아 해수면이 상승했습니다!', fact: '북극은 전 지구 평균보다 약 3~4배 빠르게 온난화가 진행되고 있습니다.' },
+            { id: 10, type: 'eco', emoji: '☀️', title: '태양광 지붕', score: 30, desc: '산타 마을 지붕에 태양광 패널을 설치해 청정 전기를 생산했습니다!', fact: '태양광 발전은 발전 과정에서 온실가스를 전혀 배출하지 않는 대표적 재생에너지입니다.' },
+            { id: 11, type: 'item', emoji: '🎁', title: '에코 보급소', score: 10, desc: '기후 수호 보급소에서 유용한 에코 아이템 1개를 획득했습니다!', fact: '기후 기술과 시민의 실천이 만나면 탄소중립 목표를 앞당길 수 있습니다.' },
+            { id: 12, type: 'eco', emoji: '🥗', title: '채식 한 끼 실천', score: 20, desc: '저탄소 친환경 식단으로 온실가스 발자국을 줄였습니다!', fact: '육류 위주 식단을 채소·곡물 중심으로 바꾸면 식량 부문 탄소 배출을 절반 이상 줄일 수 있습니다.' },
+            { id: 13, type: 'bad', emoji: '⚡', title: '대기전력 낭비', score: -15, desc: '사용하지 않는 가전제품 코드를 꽂아두어 전기가 낭비되었습니다.', fact: '가정 내 대기전력은 전체 소비전력의 약 6~10%를 차지하며 불필요한 화력발전을 유발합니다.' },
+            { id: 14, type: 'quiz', emoji: '❓', title: '기후변화 퀴즈', score: 35, desc: '기후변화 퀴즈에 도전해 지구 지킴이 실력을 뽐내세요!', fact: '과학적 사실을 기반으로 한 정책과 생활 습관이 미래 세대의 겨울을 지킵니다.' },
+            { id: 15, type: 'eco', emoji: '🥤', title: '텀블러 사용', score: 20, desc: '개인 텀블러와 에코백을 사용해 일회용품 쓰레기를 막았습니다!', fact: '텀블러를 1년간 꾸준히 사용하면 종이컵 약 1,000개 분량의 탄소 배출을 감축합니다.' },
+            { id: 16, type: 'bonus', emoji: '⭐', title: '기후협약 달성', score: 35, desc: '전 세계가 1.5°C 목표 달성에 힘을 모아 큰 보너스를 받았습니다!', fact: '2015년 파리기후협약은 전 세계 195개국이 온실가스 감축에 합의한 역사적 약속입니다.' },
+            { id: 17, type: 'bad', emoji: '🔥', title: '가뭄과 산불', score: -25, desc: '기후변화로 인한 극심한 가뭄과 산불로 숲이 피해를 입었습니다!', fact: '산불이 발생하면 나무에 저장되어 있던 막대한 탄소가 다시 대기 중으로 방출됩니다.' },
+            { id: 18, type: 'eco', emoji: '🌬️', title: '해상 풍력발전', score: 30, desc: '겨울 바닷바람을 이용한 풍력 발전으로 청정 에너지를 얻었습니다!', fact: '풍력 발전기 1기는 수천 가구가 1년 동안 사용할 수 있는 깨끗한 전력을 생산합니다.' },
+            { id: 19, type: 'item', emoji: '🎁', title: '루돌프 보물함', score: 10, desc: '루돌프의 에코 보물함에서 아이템 1개를 획득했습니다!', fact: '효율적인 에너지 관리 도구는 기후 위기 대응의 든든한 무기가 됩니다.' },
+            { id: 20, type: 'bad', emoji: '🚗', title: '나홀로 승용차', score: -15, desc: '가까운 거리도 승용차를 이용해 불필요한 배기가스가 나왔습니다.', fact: '수송 부문은 전 세계 온실가스 배출의 약 20%를 차지합니다.' },
+            { id: 21, type: 'eco', emoji: '🏠', title: '적정 실내온도', score: 20, desc: '겨울철 실내 적정 온도(20°C)를 유지하고 내복을 입었습니다!', fact: '난방 온도를 1°C만 낮춰도 가구당 연간 약 230kg의 이산화탄소를 줄일 수 있습니다.' },
+            { id: 22, type: 'quiz', emoji: '❓', title: '기후변화 퀴즈', score: 35, desc: '기후변화 퀴즈를 맞히고 추가 점수를 획득하세요!', fact: '우리의 작은 관심이 모이면 거대한 녹색 전환을 만들어냅니다.' },
+            { id: 23, type: 'eco', emoji: '🌊', title: '해양 블루카본', score: 25, desc: '갯벌과 해초 숲을 보호해 바다의 탄소 흡수 능력을 높였습니다!', fact: '갯벌과 맹그로브 숲 등 해양 생태계(블루카본)는 육상 숲보다 최대 50배 빠르게 탄소를 흡수합니다.' },
+            { id: 24, type: 'bonus', emoji: '🛷', title: '북극 오로라 순풍', score: 20, desc: '맑은 북극 밤하늘의 오로라 순풍을 타고 2칸 앞으로 전진합니다!', move: 2, fact: '대기 오염이 줄어들면 밤하늘의 별과 오로라가 더욱 선명하게 빛납니다.' },
+            { id: 25, type: 'bad', emoji: '🗑️', title: '음식물 쓰레기', score: -20, desc: '음식을 남기고 버려 처리 과정에서 메탄가스가 발생했습니다.', fact: '음식물 쓰레기가 썩을 때 나오는 메탄(CH₄)은 이산화탄소보다 온난화 효과가 28배 강합니다.' },
+            { id: 26, type: 'eco', emoji: '🚆', title: '친환경 기차여행', score: 25, desc: '비행기 대신 고속철도를 이용해 탄소 배출을 80% 이상 줄였습니다!', fact: '동일 거리 이동 시 기차는 항공기 대비 온실가스 배출량이 약 1/6 수준에 불과합니다.' },
+            { id: 27, type: 'item', emoji: '🎁', title: '요정의 선물창고', score: 10, desc: '산타 요정들이 만든 친환경 아이템 1개를 획득했습니다!', fact: '지속 가능한 기술 혁신은 미래 세대에게 주는 최고의 선물입니다.' },
+            { id: 28, type: 'bad', emoji: '❄️', title: '이상 한파·폭설', score: -20, desc: '제트기류가 약해져 극단적인 이상 한파가 몰아쳤습니다!', fact: '북극 온난화로 북극과 중위도의 온도 차가 줄어들면 제트기류가 뱀처럼 구불구불해져 이상기후가 발생합니다.' },
+            { id: 29, type: 'eco', emoji: '💡', title: 'LED 고효율 조명', score: 25, desc: '크리스마스 트리와 집안 조명을 모두 고효율 LED로 교체했습니다!', fact: 'LED 조명은 기존 백열전구보다 소비전력을 최대 85%까지 절감합니다.' },
+            { id: 30, type: 'eco', emoji: '🤝', title: '지구촌 탄소중립', score: 30, desc: '모든 이웃과 함께 탄소중립 마을을 선언해 큰 점수를 얻었습니다!', fact: '탄소중립(Net-Zero)은 배출하는 탄소량과 흡수하는 탄소량을 같게 만들어 실질 배출량을 0으로 만드는 것입니다.' },
+            { id: 31, type: 'finish', emoji: '🏆', title: 'FINISH 도착!', score: 40, desc: '도착 게이트(FINISH)에 도달했습니다! 완주 바퀴와 목표 점수를 달성하면 최종 우승합니다!', fact: '축하합니다! 기후변화 대응은 끝이 아니라 매일 이어지는 아름다운 약속입니다.' }
+        ];
+
+        // 9x9 정사각형 그리드에서 외곽 32칸 시계방향 좌표 매핑
+        function getGridCoords(index) {
+            if (index <= 8) return { r: 1, c: index + 1 };               // 상단 0~8
+            if (index <= 16) return { r: index - 8 + 1, c: 9 };         // 우측 9~16
+            if (index <= 24) return { r: 9, c: 9 - (index - 16) };      // 하단 17~24
+            return { r: 9 - (index - 24), c: 1 };                       // 좌측 25~31
+        }
+
+        /* =========================================================================
+           4. 게임 상태(State) 관리
+           ========================================================================= */
+        let setupCount = 2;
+        let setupSelections = [0, 1, 2, 3];
+        let gameState = {
+            players: [],
+            currentPlayerIdx: 0,
+            targetLaps: 3,
+            targetScore: 220,
+            isMoving: false,
+            activeBuff: null, // 'double' | 'shield' | null
+            pendingAction: null,
+            sloganIndex: 0
+        };
+
+        /* =========================================================================
+           5. 시작 화면 UI 렌더링 및 플레이어 구성
+           ========================================================================= */
+        function renderSetupPlayers() {
+            const list = document.getElementById('playerSetupList');
+            list.innerHTML = '';
+
+            for (let i = 0; i < setupCount; i++) {
+                const selectedChar = CHARACTERS[setupSelections[i]];
+                const card = document.createElement('div');
+                card.className = 'bg-emerald-900/75 border border-emerald-500/60 rounded-2xl p-2.5 flex flex-col gap-1.5';
+
+                const charButtonsHtml = CHARACTERS.map((ch, cIdx) => {
+                    const isSelected = setupSelections[i] === cIdx;
+                    return `
+                        <button type="button" onclick="selectSetupChar(${i}, ${cIdx})"
+                            class="flex-1 py-1.5 rounded-xl text-base sm:text-lg flex items-center justify-center border transition ${
+                                isSelected
+                                    ? 'bg-amber-400 border-white scale-105 shadow-md'
+                                    : 'bg-emerald-950/85 border-emerald-700 opacity-75 hover:opacity-100'
+                            }" title="${ch.name}">
+                            ${ch.emoji}
+                        </button>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-amber-300 shrink-0">P${i + 1}</span>
+                        <input type="text" id="playerNameInput_${i}" value="${selectedChar.name}" maxlength="8"
+                            class="w-full bg-emerald-950 border border-emerald-600 rounded-lg px-2 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none">
+                    </div>
+                    <div class="flex gap-1.5">${charButtonsHtml}</div>
+                `;
+                list.appendChild(card);
+            }
+        }
+
+        function setPlayerCount(count) {
+            setupCount = count;
+            document.querySelectorAll('.count-btn').forEach((btn, idx) => {
+                const btnVal = idx + 2;
+                if (btnVal === count) {
+                    btn.className = 'count-btn py-1.5 rounded-xl font-bold text-xs border border-amber-400 bg-amber-400 text-emerald-950';
+                } else {
+                    btn.className = 'count-btn py-1.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-800 text-white';
+                }
+            });
+            renderSetupPlayers();
+        }
+
+        function selectSetupChar(playerIdx, charIdx) {
+            const prevDefaultName = CHARACTERS[setupSelections[playerIdx]].name;
+            const inputEl = document.getElementById(`playerNameInput_${playerIdx}`);
+            const currentName = inputEl ? inputEl.value : prevDefaultName;
+
+            setupSelections[playerIdx] = charIdx;
+            renderSetupPlayers();
+
+            const newInputEl = document.getElementById(`playerNameInput_${playerIdx}`);
+            if (newInputEl) {
+                newInputEl.value = (currentName === prevDefaultName) ? CHARACTERS[charIdx].name : currentName;
+            }
+        }
+
+        /* =========================================================================
+           6. 게임 시작 & 32칸 정사각형 보드 렌더링
+           ========================================================================= */
+        function startGame() {
+            const targetLaps = parseInt(document.getElementById('targetLapsSelect').value, 10);
+            const targetScore = parseInt(document.getElementById('targetScoreSelect').value, 10);
+            const players = [];
+
+            for (let i = 0; i < setupCount; i++) {
+                const charObj = CHARACTERS[setupSelections[i]];
+                const nameInput = document.getElementById(`playerNameInput_${i}`);
+                const customName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : charObj.name;
+
+                players.push({
+                    id: i,
+                    name: customName,
+                    emoji: charObj.emoji,
+                    pos: 0,
+                    laps: 1,         // 현재 진행 중인 바퀴 (1 ~ targetLaps)
+                    totalSteps: 0,   // 총 이동 칸 수
+                    score: 50,       // 기본 시작 에코 포인트 50점
+                    items: ['ecoShield', 'doubleDice'] // 기본 지급 아이템 2종
+                });
+            }
+
+            gameState = {
+                players,
+                currentPlayerIdx: 0,
+                targetLaps,
+                targetScore,
+                isMoving: false,
+                activeBuff: null,
+                pendingAction: null,
+                sloganIndex: 0
+            };
+
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            document.getElementById('hudGoalText').textContent = `${targetLaps}바퀴 · ${targetScore}점`;
+            document.getElementById('goalBadgeText').textContent = `${targetLaps}바퀴 & ${targetScore}점`;
+
+            buildBoardCells();
+            renderAllUI();
+            addGameLog(`🎄 목표: ${targetLaps}바퀴 완주 및 ${targetScore} 에코 포인트 달성!`);
+
+            // 게임 시작 버튼 클릭 시 크리스마스 캐럴 BGM 자동 재생
+            if (bgmEnabled) {
+                startBgmLoop();
+            }
+        }
+
+        function buildBoardCells() {
+            const grid = document.getElementById('boardGrid');
+            grid.querySelectorAll('.board-cell').forEach(el => el.remove());
+
+            BOARD_TILES.forEach((tile) => {
+                const { r, c } = getGridCoords(tile.id);
+                const cell = document.createElement('div');
+                cell.id = `board-cell-${tile.id}`;
+                cell.className = `board-cell tile-${tile.type}`;
+                cell.style.gridRow = r;
+                cell.style.gridColumn = c;
+
+                let scoreBadge = '';
+                if (tile.type === 'eco' || tile.type === 'bonus' || tile.type === 'finish') {
+                    scoreBadge = `<span class="text-[8px] sm:text-[10px] font-bold bg-black/45 px-1 rounded text-amber-200">+${tile.score}</span>`;
+                } else if (tile.type === 'bad') {
+                    scoreBadge = `<span class="text-[8px] sm:text-[10px] font-bold bg-black/50 px-1 rounded text-red-200">${tile.score}</span>`;
+                } else if (tile.type === 'quiz') {
+                    scoreBadge = `<span class="text-[8px] sm:text-[10px] font-bold bg-black/50 px-1 rounded text-cyan-200">퀴즈</span>`;
+                } else if (tile.type === 'item') {
+                    scoreBadge = `<span class="text-[8px] sm:text-[10px] font-bold bg-black/50 px-1 rounded text-indigo-200">아이템</span>`;
+                } else {
+                    scoreBadge = `<span class="text-[8px] sm:text-[10px] font-bold bg-black/35 px-1 rounded">START</span>`;
+                }
+
+                cell.innerHTML = `
+                    <div class="w-full flex justify-between items-center px-0.5 leading-none">
+                        <span class="text-[7px] sm:text-[9px] opacity-85 font-bold">${tile.id}</span>
+                        ${scoreBadge}
+                    </div>
+                    <div class="text-sm sm:text-xl leading-none my-auto drop-shadow">${tile.emoji}</div>
+                    <div class="text-[7px] sm:text-[9px] font-bold leading-tight truncate w-full px-0.5">${tile.title}</div>
+                    <div class="tokens-container" id="tokens-cell-${tile.id}"></div>
+                `;
+                grid.appendChild(cell);
+            });
+        }
+
+        function renderAllUI() {
+            renderTokens();
+            renderScoreboard();
+            renderTurnPanel();
+            renderInventory();
+            updateEarthTemperature();
+        }
+
+        function updateEarthTemperature() {
+            // 모든 플레이어 평균 점수에 따라 지구 온도 상승 지수(+1.20°C 기준) 실시간 반영
+            const avgScore = gameState.players.reduce((acc, p) => acc + p.score, 0) / gameState.players.length;
+            const delta = (avgScore - 50) * 0.0018;
+            const temp = Math.max(0.85, Math.min(1.85, 1.20 - delta));
+            const tempEl = document.getElementById('earthTempText');
+            tempEl.textContent = `+${temp.toFixed(2)}°C`;
+            tempEl.className = temp <= 1.25 ? 'text-emerald-300' : (temp <= 1.45 ? 'text-amber-300' : 'text-red-400');
+        }
+
+        function renderTokens() {
+            document.querySelectorAll('.tokens-container').forEach(el => el.innerHTML = '');
+            document.querySelectorAll('.board-cell').forEach(el => el.classList.remove('active-tile'));
+
+            const activePlayer = gameState.players[gameState.currentPlayerIdx];
+            const activeCell = document.getElementById(`board-cell-${activePlayer.pos}`);
+            if (activeCell) activeCell.classList.add('active-tile');
+
+            gameState.players.forEach((p, idx) => {
+                const container = document.getElementById(`tokens-cell-${p.pos}`);
+                if (!container) return;
+                const token = document.createElement('div');
+                token.className = `player-token ${idx === gameState.currentPlayerIdx ? 'token-active' : ''}`;
+                token.textContent = p.emoji;
+                token.title = `${p.name} (${p.laps}바퀴째 · ${p.score}점)`;
+                container.appendChild(token);
+            });
+        }
+
+        function renderScoreboard() {
+            const list = document.getElementById('scoreboardList');
+            list.innerHTML = '';
+
+            const totalGoalSteps = gameState.targetLaps * BOARD_TILES.length;
+
+            gameState.players.forEach((p, idx) => {
+                const isTurn = idx === gameState.currentPlayerIdx;
+                const progressPct = Math.min(100, Math.round((p.totalSteps / totalGoalSteps) * 100));
+                const remainingSteps = Math.max(0, totalGoalSteps - p.totalSteps);
+
+                const row = document.createElement('div');
+                row.className = `p-2.5 rounded-xl border transition ${
+                    isTurn
+                        ? 'bg-emerald-800/95 border-amber-400 shadow-md'
+                        : 'bg-emerald-950/75 border-emerald-700/60'
+                }`;
+
+                row.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xl bg-white/95 rounded-full w-8 h-8 flex items-center justify-center border border-amber-300 shrink-0">${p.emoji}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs sm:text-sm text-white flex items-center gap-1.5 truncate">
+                                    <span>${p.name}</span>
+                                    ${isTurn ? '<span class="text-[10px] bg-amber-400 text-emerald-950 px-1.5 py-0.2 rounded font-extrabold">TURN</span>' : ''}
+                                </div>
+                                <div class="text-[10px] text-emerald-200">
+                                    🏁 ${Math.min(p.laps, gameState.targetLaps)}/${gameState.targetLaps}바퀴 · 도착까지 ${remainingSteps}칸
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-jua text-base sm:text-lg text-amber-300">${p.score}점</div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-gradient-to-r from-emerald-400 via-amber-300 to-red-400 h-full transition-all duration-300" style="width: ${progressPct}%"></div>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function renderTurnPanel() {
+            const p = gameState.players[gameState.currentPlayerIdx];
+            document.getElementById('turnAvatar').textContent = p.emoji;
+            document.getElementById('turnPlayerName').textContent = `${p.name}의 차례`;
+            document.getElementById('turnLapBadge').textContent = `🏁 ${Math.min(p.laps, gameState.targetLaps)} / ${gameState.targetLaps} 바퀴째`;
+
+            const buffBadge = document.getElementById('activeBuffBadge');
+            if (gameState.activeBuff === 'double') {
+                buffBadge.textContent = '⚡ 태양광 부스터(2배 이동) 활성!';
+                buffBadge.classList.remove('hidden');
+            } else if (gameState.activeBuff === 'shield') {
+                buffBadge.textContent = '🛡️ 에코 쉴드(벌칙 방어) 활성!';
+                buffBadge.classList.remove('hidden');
+            } else {
+                buffBadge.classList.add('hidden');
+            }
+
+            document.getElementById('diceBtn').disabled = gameState.isMoving;
+        }
+
+        function renderInventory() {
+            const p = gameState.players[gameState.currentPlayerIdx];
+            document.getElementById('inventoryOwnerName').textContent = p.name;
+            const list = document.getElementById('inventoryList');
+            list.innerHTML = '';
+
+            if (p.items.length === 0) {
+                list.innerHTML = `<div class="text-center text-xs text-indigo-300/80 py-3">보유 중인 에코 아이템이 없습니다. 🎁칸에 도착해 보세요!</div>`;
+                return;
+            }
+
+            p.items.forEach((itemId, idx) => {
+                const item = ITEMS_CATALOG[itemId];
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = gameState.isMoving;
+                btn.onclick = () => useItem(idx);
+                btn.className = 'w-full bg-indigo-900/80 hover:bg-indigo-800 disabled:opacity-50 border border-indigo-400/70 rounded-xl p-2 flex items-center justify-between text-left transition';
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-xl shrink-0">${item.emoji}</span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-amber-300 truncate">${item.name}</div>
+                            <div class="text-[10px] text-indigo-200 truncate">${item.desc}</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] bg-amber-400 text-indigo-950 font-extrabold px-2 py-1 rounded-lg shrink-0 ml-1">사용</span>
+                `;
+                list.appendChild(btn);
+            });
+        }
+
+        /* =========================================================================
+           7. 에코 아이템 사용 로직 (5종)
+           ========================================================================= */
+        function useItem(itemIdx) {
+            if (gameState.isMoving) return;
+            const p = gameState.players[gameState.currentPlayerIdx];
+            const itemId = p.items[itemIdx];
+            const item = ITEMS_CATALOG[itemId];
+
+            if (itemId === 'goldenDice') {
+                p.items.splice(itemIdx, 1);
+                playSound('item');
+                renderInventory();
+                document.getElementById('goldenDiceModal').classList.remove('hidden');
+                return;
+            }
+
+            p.items.splice(itemIdx, 1);
+            playSound('item');
+
+            if (itemId === 'doubleDice') {
+                gameState.activeBuff = 'double';
+                setStatusMsg(`⚡ ${p.name}: 주사위 이동 2배 적용!`);
+                addGameLog(`⚡ ${p.name}님이 [태양광 부스터]를 사용했습니다!`);
+                renderAllUI();
+            } else if (itemId === 'ecoShield') {
+                gameState.activeBuff = 'shield';
+                setStatusMsg(`🛡️ ${p.name}: 벌칙 방어 쉴드 장착!`);
+                addGameLog(`🛡️ ${p.name}님이 [에코 쉴드]를 장착했습니다!`);
+                renderAllUI();
+            } else if (itemId === 'forestBomb') {
+                p.score += 25;
+                setStatusMsg(`🌲 ${p.name}: +25 에코 포인트 획득!`);
+                addGameLog(`🌲 ${p.name}님이 [탄소 흡수 숲]으로 +25점을 얻었습니다!`);
+                renderAllUI();
+                checkGoalAchieved(p);
+            } else if (itemId === 'sleighDash') {
+                setStatusMsg(`🛷 ${p.name}: 전기 썰매로 +4칸 전진!`);
+                addGameLog(`🛷 ${p.name}님이 [전기 썰매 숏컷]으로 +4칸 이동합니다!`);
+                renderAllUI();
+                movePlayerSteps(4, true);
+            }
+        }
+
+        function selectGoldenDiceNumber(num) {
+            document.getElementById('goldenDiceModal').classList.add('hidden');
+            const p = gameState.players[gameState.currentPlayerIdx];
+            const diceFace = document.getElementById('diceFace');
+            const diceSymbols = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+            diceFace.textContent = diceSymbols[num - 1];
+
+            let steps = num;
+            if (gameState.activeBuff === 'double') {
+                steps *= 2;
+                gameState.activeBuff = null;
+            }
+            addGameLog(`🎲✨ ${p.name}님이 [황금 주사위]로 ${num}을 선택해 ${steps}칸 이동합니다!`);
+            setStatusMsg(`✨ ${steps}칸 전진합니다!`);
+            movePlayerSteps(steps, true);
+        }
+
+        /* =========================================================================
+           8. 클릭형 주사위 굴리기 및 한 칸씩 말 이동
+           ========================================================================= */
+        function handleRollDice() {
+            if (gameState.isMoving) return;
+            gameState.isMoving = true;
+            renderTurnPanel();
+            renderInventory();
+
+            const diceBtn = document.getElementById('diceBtn');
+            const diceFace = document.getElementById('diceFace');
+            const diceSymbols = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+            diceBtn.classList.add('dice-rolling');
+            setStatusMsg('주사위가 구르는 중...');
+
+            let rollTicks = 0;
+            const rollInterval = setInterval(() => {
+                playSound('dice');
+                const rand = Math.floor(Math.random() * 6);
+                diceFace.textContent = diceSymbols[rand];
+                rollTicks++;
+
+                if (rollTicks >= 9) {
+                    clearInterval(rollInterval);
+                    diceBtn.classList.remove('dice-rolling');
+
+                    const finalRoll = Math.floor(Math.random() * 6) + 1;
+                    diceFace.textContent = diceSymbols[finalRoll - 1];
+
+                    let totalSteps = finalRoll;
+                    if (gameState.activeBuff === 'double') {
+                        totalSteps = finalRoll * 2;
+                        gameState.activeBuff = null;
+                    }
+
+                    const p = gameState.players[gameState.currentPlayerIdx];
+                    setStatusMsg(`주사위 ${finalRoll}! (${totalSteps}칸 이동)`);
+                    addGameLog(`🎲 ${p.name}님이 주사위 ${finalRoll}을 굴려 ${totalSteps}칸 이동합니다.`);
+
+                    movePlayerSteps(totalSteps, true);
+                }
+            }, 65);
+        }
+
+        function movePlayerSteps(steps, triggerTileEvent) {
+            gameState.isMoving = true;
+            const p = gameState.players[gameState.currentPlayerIdx];
+            const totalTiles = BOARD_TILES.length;
+            let moved = 0;
+
+            const stepTimer = setInterval(() => {
+                p.pos = (p.pos + 1) % totalTiles;
+                p.totalSteps += 1;
+                moved++;
+                playSound('step');
+
+                // 한 바퀴 완주(0번 출발·완주 게이트 통과) 체크
+                if (p.pos === 0) {
+                    p.laps += 1;
+                    p.score += 25;
+                    playSound('good');
+                    addGameLog(`🏁 ${p.name}님이 ${p.laps - 1}바퀴 완주 보너스 +25점을 받았습니다!`);
+                }
+
+                renderTokens();
+                renderScoreboard();
+
+                if (moved >= steps) {
+                    clearInterval(stepTimer);
+                    // 완주 조건 즉시 달성 여부 체크
+                    if (checkGoalAchieved(p)) return;
+
+                    if (triggerTileEvent) {
+                        setTimeout(() => resolveTileEvent(p), 280);
+                    } else {
+                        finishTurn();
+                    }
+                }
+            }, 210);
+        }
+
+        /* =========================================================================
+           9. 칸 도착 이벤트 (기후 상/벌/퀴즈/아이템/보너스) 및 모달 처리
+           ========================================================================= */
+        function resolveTileEvent(player) {
+            const tile = BOARD_TILES[player.pos];
+            const modal = document.getElementById('eventModal');
+            const badge = document.getElementById('eventBadge');
+            const emoji = document.getElementById('eventEmoji');
+            const title = document.getElementById('eventTitle');
+            const desc = document.getElementById('eventDesc');
+            const factText = document.getElementById('climateFactText');
+            const quizBox = document.getElementById('quizOptionsBox');
+            const scoreBox = document.getElementById('eventScoreBox');
+            const scoreText = document.getElementById('eventScoreText');
+            const confirmBtn = document.getElementById('eventConfirmBtn');
+
+            quizBox.classList.add('hidden');
+            quizBox.innerHTML = '';
+            scoreBox.classList.remove('hidden');
+            confirmBtn.classList.remove('hidden');
+            gameState.pendingAction = null;
+
+            emoji.textContent = tile.emoji;
+            title.textContent = tile.title;
+            desc.textContent = tile.desc;
+            factText.textContent = tile.fact;
+
+            if (tile.type === 'eco' || tile.type === 'start' || tile.type === 'finish') {
+                playSound('good');
+                player.score += tile.score;
+                badge.textContent = tile.type === 'finish' ? '🏁 도착 지점 도달!' : '🌱 기후변화 대응 보상!';
+                badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-emerald-600 text-white';
+                scoreText.textContent = `+${tile.score} 에코 포인트`;
+                scoreText.className = 'font-jua text-xl sm:text-2xl text-emerald-400';
+                addGameLog(`🌱 ${player.name}: [${tile.title}] 실천으로 +${tile.score}점 획득!`);
+            } else if (tile.type === 'bad') {
+                if (gameState.activeBuff === 'shield') {
+                    playSound('good');
+                    gameState.activeBuff = null;
+                    badge.textContent = '🛡️ 에코 쉴드 방어 성공!';
+                    badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-indigo-600 text-white';
+                    desc.textContent = `위기 상황(${tile.title})이었지만 장착한 에코 쉴드로 탄소 피해를 완벽히 막아냈습니다!`;
+                    scoreText.textContent = '감점 방어 (0점)';
+                    scoreText.className = 'font-jua text-xl sm:text-2xl text-indigo-300';
+                    addGameLog(`🛡️ ${player.name}님이 에코 쉴드로 [${tile.title}] 벌점을 방어했습니다!`);
+                } else {
+                    playSound('bad');
+                    player.score = Math.max(0, player.score + tile.score);
+                    badge.textContent = '🚨 기후 위기 경고!';
+                    badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-red-600 text-white';
+                    scoreText.textContent = `${tile.score} 에코 포인트`;
+                    scoreText.className = 'font-jua text-xl sm:text-2xl text-red-400';
+                    addGameLog(`🏭 ${player.name}: [${tile.title}] 발생으로 ${tile.score}점 감점!`);
+                }
+            } else if (tile.type === 'item') {
+                playSound('item');
+                const keys = Object.keys(ITEMS_CATALOG);
+                const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                const itemObj = ITEMS_CATALOG[randomKey];
+                player.items.push(randomKey);
+
+                badge.textContent = '🎁 에코 아이템 획득!';
+                badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-indigo-600 text-white';
+                desc.textContent = `${tile.desc} [${itemObj.emoji} ${itemObj.name}: ${itemObj.desc}]`;
+                scoreText.textContent = `아이템 획득!`;
+                scoreText.className = 'font-jua text-xl sm:text-2xl text-amber-300';
+                addGameLog(`🎁 ${player.name}님이 [${itemObj.name}] 아이템을 얻었습니다!`);
+            } else if (tile.type === 'bonus') {
+                playSound('good');
+                player.score += tile.score;
+                badge.textContent = '⭐ 스페셜 에코 보너스!';
+                badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-amber-500 text-emerald-950';
+                scoreText.textContent = tile.move ? `+${tile.score}점 & +${tile.move}칸 추가 전진!` : `+${tile.score} 에코 포인트`;
+                scoreText.className = 'font-jua text-xl sm:text-2xl text-amber-300';
+                addGameLog(`⭐ ${player.name}: [${tile.title}] 보너스 획득!`);
+                if (tile.move) {
+                    gameState.pendingAction = { type: 'bonusMove', steps: tile.move };
+                }
+            } else if (tile.type === 'quiz') {
+                playSound('item');
+                const quiz = CLIMATE_QUIZZES[Math.floor(Math.random() * CLIMATE_QUIZZES.length)];
+                badge.textContent = '❓ 기후변화 상식 퀴즈!';
+                badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-bold mb-2.5 bg-cyan-600 text-white';
+                desc.textContent = quiz.question;
+                factText.textContent = '정답을 선택하면 숨겨진 기후 팩트와 +35 에코 포인트를 드립니다!';
+
+                scoreBox.classList.add('hidden');
+                confirmBtn.classList.add('hidden');
+                quizBox.classList.remove('hidden');
+
+                quiz.options.forEach((optText, optIdx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full bg-emerald-900 hover:bg-emerald-800 border border-cyan-400/70 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-white transition text-left';
+                    btn.textContent = optText;
+                    btn.onclick = () => handleQuizAnswer(player, quiz, optIdx);
+                    quizBox.appendChild(btn);
+                });
+            }
+
+            renderAllUI();
+            modal.classList.remove('hidden');
+        }
+
+        function handleQuizAnswer(player, quiz, selectedIdx) {
+            const quizBox = document.getElementById('quizOptionsBox');
+            const scoreBox = document.getElementById('eventScoreBox');
+            const scoreText = document.getElementById('eventScoreText');
+            const factText = document.getElementById('climateFactText');
+            const confirmBtn = document.getElementById('eventConfirmBtn');
+
+            quizBox.classList.add('hidden');
+            scoreBox.classList.remove('hidden');
+            confirmBtn.classList.remove('hidden');
+            factText.textContent = quiz.fact;
+
+            if (selectedIdx === quiz.answer) {
+                playSound('good');
+                player.score += 35;
+                scoreText.textContent = '🎉 정답입니다! +35 에코 포인트';
+                scoreText.className = 'font-jua text-xl sm:text-2xl text-emerald-400';
+                addGameLog(`❓ ${player.name}님이 기후변화 퀴즈 정답으로 +35점을 획득했습니다!`);
+            } else {
+                playSound('bad');
+                scoreText.textContent = '아쉬워요! 다음 기회에 도전하세요 (+0점)';
+                scoreText.className = 'font-jua text-base sm:text-lg text-amber-300';
+                addGameLog(`❓ ${player.name}님이 기후변화 퀴즈를 놓쳤습니다.`);
+            }
+            renderAllUI();
+        }
+
+        function closeEventModal() {
+            document.getElementById('eventModal').classList.add('hidden');
+            const p = gameState.players[gameState.currentPlayerIdx];
+
+            if (checkGoalAchieved(p)) return;
+
+            if (gameState.pendingAction && gameState.pendingAction.type === 'bonusMove') {
+                const extraSteps = gameState.pendingAction.steps;
+                gameState.pendingAction = null;
+                movePlayerSteps(extraSteps, false);
+                return;
+            }
+
+            finishTurn();
+        }
+
+        function finishTurn() {
+            gameState.isMoving = false;
+            gameState.currentPlayerIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+
+            // 중앙 전광판 기후변화 메시지 순환
+            gameState.sloganIndex = (gameState.sloganIndex + 1) % CLIMATE_SLOGANS.length;
+            document.getElementById('climateTickerText').textContent = CLIMATE_SLOGANS[gameState.sloganIndex];
+
+            const nextPlayer = gameState.players[gameState.currentPlayerIdx];
+            setStatusMsg(`${nextPlayer.name}의 차례! 주사위를 누르세요.`);
+            renderAllUI();
+        }
+
+        /* =========================================================================
+           10. 완주 & 목표 점수 달성 체크 및 최종 시상식
+           ========================================================================= */
+        function checkGoalAchieved(player) {
+            const requiredSteps = gameState.targetLaps * BOARD_TILES.length;
+            if (player.totalSteps >= requiredSteps && player.score >= gameState.targetScore) {
+                gameState.isMoving = false;
+                playSound('win');
+
+                const sorted = [...gameState.players].sort((a, b) => {
+                    if (b.totalSteps !== a.totalSteps) return b.totalSteps - a.totalSteps;
+                    return b.score - a.score;
+                });
+
+                const rankingList = document.getElementById('finalRankingList');
+                rankingList.innerHTML = '';
+
+                const medals = ['🥇', '🥈', '🥉', '🎖️'];
+                sorted.forEach((p, idx) => {
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between p-3 rounded-2xl border ${
+                        idx === 0
+                            ? 'bg-amber-400/25 border-amber-400 shadow-lg'
+                            : 'bg-black/45 border-emerald-700/60'
+                    }`;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">${medals[idx] || '🎄'}</span>
+                            <span class="text-2xl bg-white rounded-full w-9 h-9 flex items-center justify-center">${p.emoji}</span>
+                            <div>
+                                <div class="font-bold text-sm text-white">${p.name}</div>
+                                <div class="text-[11px] text-emerald-200">${Math.min(p.laps, gameState.targetLaps)}바퀴 완주 · 총 ${p.totalSteps}칸 이동</div>
+                            </div>
+                        </div>
+                        <div class="font-jua text-xl text-amber-300">${p.score}점</div>
+                    `;
+                    rankingList.appendChild(row);
+                });
+
+                document.getElementById('winnerModal').classList.remove('hidden');
+                return true;
+            }
+            return false;
+        }
+
+        /* =========================================================================
+           11. 유틸리티 및 초기화
+           ========================================================================= */
+        function setStatusMsg(msg) {
+            document.getElementById('statusMessage').textContent = msg;
+            document.getElementById('mobileStatusMessage').textContent = msg;
+        }
+
+        function addGameLog(text) {
+            const logList = document.getElementById('gameLogList');
+            const entry = document.createElement('div');
+            entry.className = 'border-b border-emerald-800/50 pb-1';
+            entry.textContent = text;
+            logList.prepend(entry);
+            while (logList.children.length > 25) {
+                logList.removeChild(logList.lastChild);
+            }
+        }
+
+        function openResetConfirm() {
+            document.getElementById('resetConfirmModal').classList.remove('hidden');
+        }
+
+        function closeResetConfirm() {
+            document.getElementById('resetConfirmModal').classList.add('hidden');
+        }
+
+        function resetToSetup() {
+            closeResetConfirm();
+            document.getElementById('winnerModal').classList.add('hidden');
+            document.getElementById('eventModal').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+            stopBgmLoop();
+        }
+
+        window.onload = function () {
+            initDecorations();
+            renderSetupPlayers();
+        };
+    </script>
+</body>
+</html>
