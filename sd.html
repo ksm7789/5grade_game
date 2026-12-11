@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>드라마 연애혁명 × 환경지킴이 말판게임</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js (외부 음원 URL 없이 웹 오디오 효과음 생성) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root {
+      --font-display: 'Jua', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #b8e6ff 0%, #e4f7ff 45%, #e2f8ec 76%, #ffdce8 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-jua {
+      font-family: var(--font-display);
+    }
+
+    /* 벚꽃 & 나뭇잎 날리기 애니메이션 */
+    .petal {
+      position: fixed;
+      top: -10%;
+      pointer-events: none;
+      z-index: 5;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 0.9; }
+      50% { transform: translateY(50vh) rotate(180deg) translateX(25px); opacity: 0.85; }
+      100% { transform: translateY(110vh) rotate(360deg) translateX(-15px); opacity: 0.2; }
+    }
+
+    /* 나무 간판 & 버튼 스타일 */
+    .wood-sign {
+      background: linear-gradient(180deg, #f3c488 0%, #dfa15c 100%);
+      border: 4px solid #8c5220;
+      box-shadow: 0 6px 0 #6e3e14, 0 12px 18px rgba(0,0,0,0.16);
+    }
+
+    .wood-btn {
+      background: linear-gradient(180deg, #f5cb92 0%, #d8964e 100%);
+      border: 3px solid #7d4719;
+      box-shadow: 0 4px 0 #5e320d;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .wood-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #5e320d;
+    }
+
+    /* 말판 격자 스타일 */
+    .board-container {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 650px;
+      position: relative;
+      border: 5px solid #6b4226;
+      border-radius: 18px;
+      background-color: #fff9fb;
+      box-shadow: 0 12px 28px rgba(107, 66, 38, 0.25);
+      overflow: hidden;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+
+    .board-cell {
+      border: 1px solid rgba(160, 115, 130, 0.26);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2px 3px;
+      transition: background-color 0.2s;
+    }
+
+    .cell-pink { background-color: #ffe2ea; }
+    .cell-cream { background-color: #fffef7; }
+    .cell-quiz { background-color: #dcfce7; }
+    .cell-chance { background-color: #fef3c7; }
+    .cell-start { background: linear-gradient(135deg, #fde68a 0%, #fca5a5 100%); }
+    .cell-goal { background: linear-gradient(135deg, #10b981 0%, #ec4899 100%); color: white; }
+
+    /* 플레이어 원형 포토 토큰 애니메이션 */
+    .player-token {
+      position: absolute;
+      width: 9.2%;
+      height: 9.2%;
+      z-index: 30;
+      transition: left 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      filter: drop-shadow(0 4px 5px rgba(0,0,0,0.42));
+    }
+
+    .photo-token-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      background-color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.32), inset 0 0 0 1.5px rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-token-frame img,
+    .photo-token-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .token-bounce {
+      animation: tokenHop 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes tokenHop {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-7px) scale(1.09); }
+    }
+
+    /* 주사위 3D 애니메이션 */
+    .dice-box {
+      perspective: 600px;
+      width: 80px;
+      height: 80px;
+      cursor: pointer;
+    }
+
+    .dice-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dice-rolling {
+      animation: diceSpin 0.42s linear infinite;
+    }
+
+    @keyframes diceSpin {
+      0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      50% { transform: rotateX(180deg) rotateY(220deg) rotateZ(90deg); }
+      100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+    }
+
+    .dice-face {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 9px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.08);
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      background-color: #1e293b;
+      border-radius: 50%;
+      align-self: center;
+      justify-self: center;
+    }
+
+    .dot-red {
+      background-color: #ef4444;
+      width: 17px;
+      height: 17px;
+    }
+
+    .face-1 { transform: rotateY(0deg) translateZ(40px); }
+    .face-2 { transform: rotateY(90deg) translateZ(40px); }
+    .face-3 { transform: rotateY(180deg) translateZ(40px); }
+    .face-4 { transform: rotateY(-90deg) translateZ(40px); }
+    .face-5 { transform: rotateX(90deg) translateZ(40px); }
+    .face-6 { transform: rotateX(-90deg) translateZ(40px); }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #fff0f5; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #fb7185; border-radius: 8px; }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-between pb-6">
+
+  <!-- 벚꽃 & 나뭇잎 컨테이너 -->
+  <div id="petals-container"></div>
+
+  <!-- ================= 상단 헤더 (타이머, 타이틀, 환경 & 로맨스 현황) ================= -->
+  <header class="w-full max-w-6xl px-3 pt-2.5 pb-1.5 z-20 flex flex-wrap items-center justify-between gap-2">
+    <!-- 좌측: 모래시계 타이머 & 말 고르기 버튼 -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="wood-sign rounded-2xl px-3 py-1.5 flex items-center gap-2 text-[#5c300b]">
+        <span class="text-xl animate-pulse">⏳</span>
+        <div>
+          <div class="text-[10px] font-bold leading-none opacity-80">TIME</div>
+          <div id="timer-display" class="font-jua text-base sm:text-lg leading-tight">00:00</div>
+        </div>
+      </div>
+      <button onclick="openCharacterModal()" class="wood-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-[#5c300b] flex items-center gap-1 hover:brightness-105 cursor-pointer" title="게임 시작 전/중 말 고르기">
+        <span>🎭</span>
+        <span>말 고르기</span>
+      </button>
+      <button onclick="openPracticeQuiz()" class="bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-800 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold shadow flex items-center gap-1 cursor-pointer" title="환경보호·오염 퀴즈 연습">
+        <span>🌱</span>
+        <span class="hidden sm:inline">환경퀴즈(45)</span>
+      </button>
+      <button onclick="toggleSound()" id="sound-btn" class="wood-btn rounded-xl px-2.5 py-2 text-sm font-bold text-[#5c300b] hover:brightness-105 cursor-pointer" title="효과음 켜기/끄기">
+        🔊
+      </button>
+    </div>
+
+    <!-- 중앙: 드라마 연애혁명 × 환경보호 나무 현판 타이틀 -->
+    <div class="order-first lg:order-none w-full lg:w-auto flex justify-center">
+      <div class="wood-sign rounded-3xl px-4 py-1.5 relative flex items-center gap-2.5 max-w-xl w-full justify-center">
+        <div class="w-10 h-10 rounded-full bg-[#fff5e4] border-2 border-[#8c5220] flex items-center justify-center overflow-hidden shrink-0 shadow">
+          <div id="header-juyoung-avatar" class="w-full h-full"></div>
+        </div>
+        <div class="text-center">
+          <div class="flex items-center justify-center gap-1.5">
+            <span class="text-emerald-700 text-sm">🌍</span>
+            <h1 class="font-jua text-lg sm:text-2xl text-[#6e2c00] tracking-tight drop-shadow-sm">
+              연애혁명 × 환경지킴이 말판게임
+            </h1>
+            <span class="text-pink-600 text-sm">💗</span>
+          </div>
+          <p class="text-[11px] sm:text-xs font-bold text-[#7c3f11] bg-[#fff5e4]/85 rounded-full px-3 py-0.5 mt-0.5 inline-block">
+            박지훈(공주영) ♥ 이루비(왕자림)의 이삼정보고 에코 로맨스 레이스!
+          </p>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-[#fff5e4] border-2 border-[#8c5220] flex items-center justify-center overflow-hidden shrink-0 shadow">
+          <div id="header-jarim-avatar" class="w-full h-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우측: 현재 턴 플레이어의 에코 포인트 & 나무 심기 & 호감도 현황 -->
+    <div class="flex items-center gap-1.5">
+      <div class="wood-sign rounded-xl px-2.5 py-1 text-center min-w-[54px]" title="에코 포인트 (30pt당 나무 1그루)">
+        <div class="text-sm sm:text-base leading-none">🌱</div>
+        <div id="stat-eco" class="font-jua text-xs sm:text-sm text-emerald-900 mt-0.5">0pt</div>
+      </div>
+      <div class="wood-sign rounded-xl px-2.5 py-1 text-center min-w-[54px]" title="심은 나무 수">
+        <div class="text-sm sm:text-base leading-none">🌳</div>
+        <div id="stat-trees" class="font-jua text-xs sm:text-sm text-emerald-900 mt-0.5">0그루</div>
+      </div>
+      <div class="wood-sign rounded-xl px-2.5 py-1 text-center min-w-[54px]" title="호감도 하트">
+        <div class="text-sm sm:text-base leading-none">💖</div>
+        <div id="stat-hearts" class="font-jua text-xs sm:text-sm text-[#5c300b] mt-0.5">0/10</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 상단 빠른 말 선택 & 설정 바 (보드 위에서 바로 말 선택 가능) ================= -->
+  <section class="w-full max-w-6xl px-3 z-20 mb-1.5">
+    <div class="bg-white/90 backdrop-blur-md border-2 border-[#8c5220] rounded-2xl px-3 py-2 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-jua text-sm text-[#6e2c00] flex items-center gap-1">
+          <span>🎭</span> 참가 말 설정:
+        </span>
+        <div id="quick-players-pills" class="flex items-center gap-1.5 flex-wrap">
+          <!-- 동적 렌더링: 1P(공주영), 2P(왕자림) 등 클릭 시 즉시 말 고르기 창 오픈 -->
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openCharacterModal()" class="bg-gradient-to-r from-pink-500 to-rose-500 hover:brightness-110 text-white font-jua text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow cursor-pointer flex items-center gap-1">
+          <span>✨</span>
+          <span>인원 · 말 선택하기</span>
+        </button>
+        <button onclick="resetCurrentMatch()" class="bg-amber-100 hover:bg-amber-200 text-[#6e2c00] border border-amber-400 font-jua text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer">
+          🔄 처음부터
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 메인 게임 영역 ================= -->
+  <main class="w-full max-w-6xl px-3 flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 z-20">
+
+    <!-- 좌측 빠른 액션 & 환경·로맨스 공략집 (데스크톱 XL 이상) -->
+    <aside class="hidden xl:flex flex-col gap-2.5 w-48 shrink-0 pt-1">
+      <button onclick="openCharacterModal()" class="wood-btn rounded-full px-4 py-2 flex items-center gap-2 font-jua text-base text-[#5c300b] hover:scale-105 transition cursor-pointer">
+        <span class="w-4 h-4 rounded-full bg-green-500 border-2 border-[#5c300b]"></span>
+        <span>말 고르기 (SELECT)</span>
+      </button>
+      <button onclick="openPracticeQuiz()" class="wood-btn rounded-full px-4 py-2 flex items-center gap-2 font-jua text-base text-[#5c300b] hover:scale-105 transition cursor-pointer">
+        <span class="w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#5c300b]"></span>
+        <span>환경 퀴즈 (QUIZ)</span>
+      </button>
+      <button onclick="showRulesModal()" class="wood-btn rounded-full px-4 py-2 flex items-center gap-2 font-jua text-base text-[#5c300b] hover:scale-105 transition cursor-pointer">
+        <span class="w-4 h-4 rounded-full bg-amber-400 border-2 border-[#5c300b]"></span>
+        <span>게임 규칙 (RULE)</span>
+      </button>
+      <button onclick="resetCurrentMatch()" class="wood-btn rounded-full px-4 py-2 flex items-center gap-2 font-jua text-base text-[#5c300b] hover:scale-105 transition cursor-pointer">
+        <span class="w-4 h-4 rounded-full bg-rose-500 border-2 border-[#5c300b]"></span>
+        <span>다시 시작 (RESET)</span>
+      </button>
+
+      <!-- 환경보호 & 로맨스 공략 카드 -->
+      <div class="bg-white/90 backdrop-blur-sm border-2 border-emerald-400 rounded-2xl p-3 shadow-md mt-1">
+        <h3 class="font-jua text-emerald-700 text-sm flex items-center gap-1 mb-1.5">
+          <span>🌿</span> 이삼정보고 에코 공략
+        </h3>
+        <ul class="text-[11px] text-gray-700 space-y-1.5 leading-relaxed">
+          <li><span class="font-bold text-emerald-700">🌱 환경퀴즈 (19칸):</span> 45문항 환경보호·오염 퀴즈 정답 시 <strong>+15pt & +2칸 전진</strong>!</li>
+          <li><span class="font-bold text-amber-600">🎁 에코찬스 (6칸):</span> 친환경 실천 미션 카드 발동!</li>
+          <li><span class="font-bold text-pink-600">🪜 에코 사다리 (6개):</span> 텀블러·플로깅·자전거 데이트로 급상승!</li>
+          <li><span class="font-bold text-indigo-600">🐍 오염 미끄럼틀 (4개):</span> 일회용품 투기·스모그·지각 시 하락!</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- 중앙 1~100 말판 보드 -->
+    <section class="w-full max-w-[650px] flex flex-col items-center">
+      <div id="board-wrapper" class="board-container">
+        <!-- 100칸 그리드 -->
+        <div id="board-grid" class="board-grid"></div>
+        <!-- 사다리 & 뱀 시각 SVG 오버레이 -->
+        <svg id="board-svg-overlay" viewBox="0 0 1000 1000" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+        <!-- 플레이어 말 토큰 컨테이너 -->
+        <div id="tokens-layer" class="absolute inset-0 w-full h-full pointer-events-none z-30"></div>
+      </div>
+    </section>
+
+    <!-- 우측 주사위 & 플레이어 말 현황 & 이벤트 로그 패널 -->
+    <aside class="w-full max-w-[650px] lg:w-80 shrink-0 flex flex-col gap-3">
+      <!-- 주사위 및 현재 턴 박스 -->
+      <div class="bg-white/92 backdrop-blur-md border-4 border-[#8c5220] rounded-3xl p-3.5 shadow-xl flex flex-col items-center">
+        <div id="turn-banner" class="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-pink-500 text-white rounded-2xl py-2 px-3 text-center shadow mb-2.5">
+          <div class="text-[10px] font-bold opacity-95">현재 차례 (CURRENT TURN)</div>
+          <div id="current-turn-name" class="font-jua text-lg sm:text-xl flex items-center justify-center gap-2">
+            <span>게임을 시작해주세요!</span>
+          </div>
+        </div>
+
+        <!-- 3D 주사위 + 굴리기 버튼 -->
+        <div class="flex items-center justify-around w-full py-1">
+          <div class="dice-box" onclick="handleRollClick()">
+            <div id="dice-cube" class="dice-cube">
+              <div class="dice-face face-1">
+                <div></div><div></div><div></div>
+                <div></div><div class="dot dot-red"></div><div></div>
+                <div></div><div></div><div></div>
+              </div>
+              <div class="dice-face face-2">
+                <div class="dot"></div><div></div><div></div>
+                <div></div><div></div><div></div>
+                <div></div><div></div><div class="dot"></div>
+              </div>
+              <div class="dice-face face-3">
+                <div class="dot"></div><div></div><div></div>
+                <div></div><div class="dot"></div><div></div>
+                <div></div><div></div><div class="dot"></div>
+              </div>
+              <div class="dice-face face-4">
+                <div class="dot"></div><div></div><div class="dot"></div>
+                <div></div><div></div><div></div>
+                <div class="dot"></div><div></div><div class="dot"></div>
+              </div>
+              <div class="dice-face face-5">
+                <div class="dot"></div><div></div><div class="dot"></div>
+                <div></div><div class="dot"></div><div></div>
+                <div class="dot"></div><div></div><div class="dot"></div>
+              </div>
+              <div class="dice-face face-6">
+                <div class="dot"></div><div></div><div class="dot"></div>
+                <div class="dot"></div><div></div><div class="dot"></div>
+                <div class="dot"></div><div></div><div class="dot"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center gap-1.5">
+            <button id="roll-btn" onclick="handleRollClick()" class="bg-gradient-to-b from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 active:translate-y-1 text-white font-jua text-lg sm:text-xl px-5 py-3 rounded-2xl shadow-lg border-b-4 border-rose-800 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              🎲 주사위 굴리기
+            </button>
+            <span id="dice-result-badge" class="text-[11px] font-bold text-rose-600 bg-pink-100 px-3 py-0.5 rounded-full text-center">
+              주사위를 눌러 이동하세요!
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 참가 중인 캐릭터 말 리스트 -->
+      <div class="bg-white/92 backdrop-blur-md border-4 border-[#8c5220] rounded-3xl p-3 shadow-lg">
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="font-jua text-base text-[#6e2c00] flex items-center gap-1.5">
+            <span>🏫</span> 참가자 말 & 에코 현황
+          </h2>
+          <button onclick="openCharacterModal()" class="text-xs font-bold text-pink-600 hover:underline cursor-pointer">
+            말 변경
+          </button>
+        </div>
+        <div id="players-status-list" class="space-y-1.5">
+          <!-- 동적으로 렌더링됨 -->
+        </div>
+      </div>
+
+      <!-- 실시간 드라마 & 환경 일기 로그 -->
+      <div class="bg-white/92 backdrop-blur-md border-4 border-[#8c5220] rounded-3xl p-3 shadow-lg flex-1 min-h-[130px] max-h-[190px] flex flex-col">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="font-jua text-base text-[#6e2c00] flex items-center gap-1.5">
+            <span>💌</span> 이삼정보고 에코 다이어리
+          </h2>
+          <span id="quiz-progress-badge" class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+            퀴즈 0/45 풀음
+          </span>
+        </div>
+        <div id="event-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1">
+          <div class="text-gray-500 italic">말을 선택하고 주사위를 굴려 레이스를 시작하세요!</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 하단 이삼정보고 에코 캠페인 바 -->
+  <footer class="w-full max-w-6xl px-3 mt-3 z-10 pointer-events-none">
+    <div class="bg-white/80 backdrop-blur-sm border-2 border-emerald-300 rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c300b]">
+      <div class="flex items-center gap-2 font-bold">
+        <span class="bg-emerald-700 text-white px-2.5 py-0.5 rounded-md font-jua">이삼정보고등학교 그린캠페인</span>
+        <span>🌸 공주영(박지훈)과 친구들이 함께 지키는 푸른 지구 & 해피엔딩 레이스!</span>
+      </div>
+      <div class="text-[11px] opacity-85 font-medium">
+        환경퀴즈 45문항 · 에코찬스 8종 · 사다리 6개 · 뱀 4개 · 100번 도착 시 우승!
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 1. 게임 시작 전 캐릭터 말 선택 모달 ================= -->
+  <div id="character-select-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[#fff9fb] border-4 border-[#8c5220] rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative my-auto">
+      <!-- 상단 리본 타이틀 -->
+      <div class="text-center mb-3">
+        <span class="inline-block bg-gradient-to-r from-emerald-100 to-pink-100 text-[#6e2c00] font-bold text-xs px-3 py-1 rounded-full border border-pink-300 mb-1">
+          🌸 드라마 연애혁명 (박지훈 주연) × 환경보호 말판게임 🌸
+        </span>
+        <h2 class="font-jua text-2xl sm:text-3xl text-[#6e2c00]">
+          게임 시작 전, 내 캐릭터 말을 골라주세요!
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-600 mt-0.5">
+          참여 인원을 선택한 뒤, 각 플레이어 칸을 클릭하고 원하는 배우 말을 골라주세요. (직접 올린 사진도 자동 유지됩니다!)
+        </p>
+      </div>
+
+      <!-- 플레이어 인원수 및 모드 선택 -->
+      <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-2.5 mb-3 flex flex-wrap items-center justify-center gap-2">
+        <span class="font-jua text-sm sm:text-base text-[#6e2c00] mr-1">참여 인원:</span>
+        <button onclick="setPlayerCount(1)" id="count-btn-1" class="count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 transition cursor-pointer">
+          1인용 (vs AI)
+        </button>
+        <button onclick="setPlayerCount(2)" id="count-btn-2" class="count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 transition cursor-pointer">
+          2인 대전
+        </button>
+        <button onclick="setPlayerCount(3)" id="count-btn-3" class="count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 transition cursor-pointer">
+          3인 대전
+        </button>
+        <button onclick="setPlayerCount(4)" id="count-btn-4" class="count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 transition cursor-pointer">
+          4인 대전
+        </button>
+      </div>
+
+      <!-- 플레이어 슬롯 (현재 선택 중인 플레이어 표시) -->
+      <div class="mb-3.5">
+        <div class="text-xs font-bold text-gray-500 mb-1.5 text-center">
+          ▼ 1단계: 아래에서 설정할 플레이어(1P~4P)를 먼저 클릭하세요
+        </div>
+        <div id="player-slots-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- 동적으로 슬롯 생성 -->
+        </div>
+      </div>
+
+      <!-- 선택 가능한 5종의 연애혁명 캐릭터 말 카드 -->
+      <div class="mb-4">
+        <div class="font-jua text-sm text-[#6e2c00] mb-2 flex flex-wrap items-center justify-between gap-1">
+          <span>🎭 2단계: 연애혁명 주인공 말 선택 (내 사진 업로드 시 영구 유지)</span>
+          <span id="active-slot-guide" class="text-xs font-sans font-bold text-pink-600 bg-pink-100 px-2.5 py-0.5 rounded-full">
+            👉 1P 플레이어의 말을 선택 중입니다
+          </span>
+        </div>
+        <div id="character-cards-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <!-- 동적으로 5명 캐릭터 카드 생성 -->
+        </div>
+      </div>
+
+      <!-- 게임 시작 버튼 -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button onclick="startGameWithSelectedTokens()" class="w-full sm:w-auto bg-gradient-to-r from-emerald-500 via-teal-500 to-pink-500 hover:brightness-110 text-white font-jua text-xl sm:text-2xl px-10 py-3 rounded-2xl shadow-xl border-b-4 border-emerald-800 transition transform active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+          <span>🚀</span>
+          <span>선택 완료! 게임 시작 (START)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. 환경보호 & 환경오염 퀴즈 모달 (45문항) ================= -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#f4fdf8] border-4 border-emerald-600 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-1.5">
+          <span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">🌱 환경보호·오염 퀴즈</span>
+          <span id="quiz-category-badge" class="bg-teal-100 text-teal-800 border border-teal-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
+            ♻️ 분리배출
+          </span>
+        </div>
+        <span id="quiz-reward-badge" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+          정답 시 +15pt & +2칸!
+        </span>
+      </div>
+
+      <div id="quiz-player-label" class="text-xs font-bold text-gray-500 mb-1">
+        1P 공주영님의 도전 문제
+      </div>
+
+      <h3 id="quiz-question-text" class="font-jua text-xl sm:text-2xl text-gray-800 leading-snug mb-4 bg-white p-3.5 rounded-2xl border-2 border-emerald-200 shadow-sm">
+        문제가 여기에 표시됩니다.
+      </h3>
+
+      <!-- 4지선다 보기 버튼 -->
+      <div id="quiz-options-container" class="space-y-2 mb-4">
+        <!-- 동적 생성 -->
+      </div>
+
+      <!-- 정답/오답 해설 피드백 영역 -->
+      <div id="quiz-feedback-box" class="hidden rounded-2xl p-3.5 mb-4 border-2 text-sm">
+        <div id="quiz-feedback-title" class="font-jua text-lg mb-1">정답입니다!</div>
+        <p id="quiz-feedback-explanation" class="text-gray-700 leading-relaxed text-xs sm:text-sm"></p>
+      </div>
+
+      <button id="quiz-continue-btn" onclick="closeQuizModalAndContinue()" class="hidden w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-jua text-lg py-3 rounded-2xl shadow-md hover:brightness-105 cursor-pointer">
+        확인하고 계속하기 ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 3. 사다리 / 뱀 / 에코찬스 이벤트 팝업 ================= -->
+  <div id="event-popup" class="fixed inset-0 z-40 pointer-events-none flex items-center justify-center p-4 hidden">
+    <div id="event-popup-card" class="bg-white border-4 border-pink-500 rounded-3xl p-5 max-w-sm w-full shadow-2xl text-center transform scale-95 transition-all">
+      <div id="event-popup-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2">
+        이벤트 발생!
+      </div>
+      <div id="event-popup-icon" class="text-5xl mb-2">☂️</div>
+      <h3 id="event-popup-title" class="font-jua text-2xl text-gray-800 mb-1">우산 같이 쓰기</h3>
+      <p id="event-popup-desc" class="text-sm text-gray-600 font-medium mb-3">
+        이벤트 설명
+      </p>
+      <div id="event-popup-move" class="font-jua text-lg text-pink-600 bg-pink-50 py-1.5 px-4 rounded-xl inline-block">
+        5번 ➔ 24번 칸으로 이동!
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 4. 게임 규칙 안내 모달 ================= -->
+  <div id="rules-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#fff9fb] border-4 border-[#8c5220] rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+      <h3 class="font-jua text-2xl text-[#6e2c00] mb-3 flex items-center gap-2">
+        <span>📖</span> 연애혁명 × 환경지킴이 말판게임 규칙
+      </h3>
+      <div class="space-y-2 text-sm text-gray-700 leading-relaxed mb-5">
+        <p>1. <strong>1번(START 등교)</strong>에서 출발해 주사위를 굴려 <strong>100번(GOAL 해피엔딩♥)</strong>에 먼저 도착하면 승리합니다!</p>
+        <p>2. <strong>🌱 환경퀴즈 칸(19칸)</strong>에 도착하면 환경보호·환경오염 퀴즈(45문항)가 출제되며, 정답 시 <strong>에코 포인트 +15pt</strong>와 <strong>+2칸 보너스 전진</strong>을 얻습니다!</p>
+        <p>3. <strong>🎁 에코찬스 칸(6칸)</strong>에서는 친환경 실천 미션 카드가 발동해 에코 포인트와 칸 이동 보너스를 받습니다.</p>
+        <p>4. <strong>🪜 에코 사다리(6개)</strong>를 만나면 위로 급상승하고, <strong>🐍 오염 미끄럼틀(4개)</strong>을 만나면 아래로 미끄러집니다.</p>
+        <p>5. 에코 포인트 <strong>30pt마다 나무 1그루(🌳)</strong>가 심어지며, 결승 시 <strong>이삼정보고 최고 환경왕(MVP)</strong>도 함께 발표됩니다!</p>
+      </div>
+      <button onclick="closeRulesModal()" class="w-full wood-btn py-2.5 rounded-xl font-jua text-lg text-[#5c300b] cursor-pointer">
+        확인했어요!
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 5. 우승 해피엔딩 & 최고 환경왕(MVP) 축하 모달 ================= -->
+  <div id="winner-modal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-[#f0fdf4] via-[#fff5f8] to-[#ffe3ec] border-4 border-pink-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative overflow-hidden">
+      <div class="text-3xl mb-1">🎉🌍💖🌸🎉</div>
+      <span class="bg-gradient-to-r from-emerald-600 to-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+        GOAL! 100번 해피엔딩 & 지구 지킴이 달성!
+      </span>
+      <div id="winner-avatar-box" class="w-24 h-24 mx-auto my-3 bg-white rounded-full border-4 border-pink-400 overflow-hidden flex items-center justify-center shadow-lg"></div>
+      <h2 id="winner-title" class="font-jua text-3xl text-rose-600 mb-1">
+        공주영 (박지훈) 우승!
+      </h2>
+      <p id="winner-subtitle" class="text-sm text-gray-700 font-medium mb-3">
+        이삼정보고 최고의 순정남이자 환경 지킴이!
+      </p>
+
+      <!-- 최고 환경왕 MVP 배너 -->
+      <div id="eco-mvp-banner" class="bg-emerald-100 border-2 border-emerald-400 rounded-2xl px-3 py-2 mb-3 text-xs text-emerald-900 font-bold">
+        🌳 이삼정보고 최고 환경왕(MVP): 공주영 (에코 45pt · 나무 1그루)
+      </div>
+
+      <div class="bg-white/85 rounded-2xl p-3 mb-4 text-xs text-gray-600 flex justify-around border border-pink-200">
+        <div>
+          <div class="font-bold text-gray-400">소요 시간</div>
+          <div id="winner-time" class="font-jua text-base text-gray-800">01:24</div>
+        </div>
+        <div>
+          <div class="font-bold text-gray-400">에코 포인트</div>
+          <div id="winner-eco" class="font-jua text-base text-emerald-600">45pt</div>
+        </div>
+        <div>
+          <div class="font-bold text-gray-400">심은 나무</div>
+          <div id="winner-trees" class="font-jua text-base text-emerald-700">1그루</div>
+        </div>
+        <div>
+          <div class="font-bold text-gray-400">수집 하트</div>
+          <div id="winner-hearts" class="font-jua text-base text-pink-600">5개</div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="openCharacterModal()" class="flex-1 bg-white border-2 border-pink-400 text-pink-600 font-jua text-base py-3 rounded-2xl hover:bg-pink-50 cursor-pointer">
+          🎭 말 다시 고르기
+        </button>
+        <button onclick="resetCurrentMatch()" class="flex-1 bg-gradient-to-r from-emerald-500 to-pink-500 text-white font-jua text-base py-3 rounded-2xl shadow-md hover:brightness-105 cursor-pointer">
+          🔄 같은 말로 다시하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 연애혁명 5인 배우 데이터 + SVG 초상화 폴백 + localStorage 사진 영구 유지
+       ========================================================================= */
+    const STORAGE_PHOTO_KEY = 'love_rev_custom_actor_photos_v2';
+
+    // 외부 이미지 로딩 실패 시에도 깨짐 없이 선명하게 보이는 고품질 SVG 캐릭터 초상화 생성기
+    function createSvgPortraitDataUrl(bgHex, hairHex, uniformHex, accentHex, labelText, isFemale) {
+      const hairBack = isFemale
+        ? `<path d="M44,95 Q42,145 55,152 L145,152 Q158,145 156,95 Z" fill="${hairHex}"/>`
+        : '';
+      const hairFront = isFemale
+        ? `<path d="M52,85 Q55,35 100,35 Q145,35 148,85 Q132,68 100,72 Q68,68 52,85 Z" fill="${hairHex}"/>`
+        : `<path d="M52,84 Q56,32 100,32 Q144,32 148,84 Q134,62 114,72 Q100,58 86,72 Q66,62 52,84 Z" fill="${hairHex}"/>`;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${bgHex}"/>
+              <stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="200" fill="url(#bg)"/>
+          <circle cx="100" cy="100" r="94" fill="none" stroke="${accentHex}" stroke-width="4" opacity="0.35"/>
+          ${hairBack}
+          <!-- 교복 상의 -->
+          <path d="M42,198 Q48,145 100,145 Q152,145 158,198 Z" fill="${uniformHex}"/>
+          <polygon points="84,146 100,174 116,146" fill="#ffffff"/>
+          <polygon points="96,154 104,154 102,186 98,186" fill="${accentHex}"/>
+          <!-- 목 & 얼굴 -->
+          <rect x="88" y="124" width="24" height="24" rx="8" fill="#fde2cc"/>
+          <ellipse cx="100" cy="92" rx="42" ry="46" fill="#ffebd9"/>
+          ${hairFront}
+          <!-- 눈, 볼터치, 미소 -->
+          <circle cx="83" cy="94" r="5" fill="#2d2424"/>
+          <circle cx="117" cy="94" r="5" fill="#2d2424"/>
+          <circle cx="84.5" cy="92.5" r="1.7" fill="#ffffff"/>
+          <circle cx="118.5" cy="92.5" r="1.7" fill="#ffffff"/>
+          <ellipse cx="73" cy="105" rx="7" ry="4" fill="#ff9ebb" opacity="0.55"/>
+          <ellipse cx="127" cy="105" rx="7" ry="4" fill="#ff9ebb" opacity="0.55"/>
+          <path d="M90,112 Q100,121 110,112" fill="none" stroke="#c95b63" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- 하단 이름 배지 -->
+          <rect x="30" y="164" width="140" height="26" rx="13" fill="${accentHex}"/>
+          <text x="100" y="182" font-family="sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">${labelText}</text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const CHARACTERS = [
+      {
+        id: 'juyoung',
+        name: '공주영 (박지훈)',
+        actorName: '박지훈',
+        shortName: '공주영',
+        role: '직진 순정남',
+        desc: '박지훈 주연 · 텀블러 챙기는 애교만점 순정남',
+        color: '#f59e0b',
+        borderColor: '#d97706',
+        badgeBg: 'bg-amber-100 text-amber-800 border-amber-300',
+        winQuote: '자림아! 지구도 지키고 우리 사랑도 해피엔딩 성공 ♥',
+        defaultPhotoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Park_Ji-hoon_at_Maroo_Entertainment_fan_signing_event_on_March_30%2C_2019_%282%29.jpg/440px-Park_Ji-hoon_at_Maroo_Entertainment_fan_signing_event_on_March_30%2C_2019_%282%29.jpg',
+        photoUrl: '',
+        fallbackUrl: createSvgPortraitDataUrl('#fef3c7', '#4a3222', '#e5b869', '#d97706', '박지훈 (공주영)', false),
+        hasCustomPhoto: false
+      },
+      {
+        id: 'jarim',
+        name: '왕자림 (이루비)',
+        actorName: '이루비',
+        shortName: '왕자림',
+        role: '시크 냉미녀',
+        desc: '이루비 주연 · 분리배출 완벽한 칼단발 여신',
+        color: '#ec4899',
+        borderColor: '#db2777',
+        badgeBg: 'bg-pink-100 text-pink-800 border-pink-300',
+        winQuote: '환경보호도 연애도 기본부터 제대로 해야지. 1등 도착!',
+        defaultPhotoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Lee_Ruby_in_2020.jpg/440px-Lee_Ruby_in_2020.jpg',
+        photoUrl: '',
+        fallbackUrl: createSvgPortraitDataUrl('#fce7f3', '#232026', '#334155', '#db2777', '이루비 (왕자림)', true),
+        hasCustomPhoto: false
+      },
+      {
+        id: 'kyungwoo',
+        name: '이경우 (영훈)',
+        actorName: '영훈',
+        shortName: '이경우',
+        role: '츤데레 절친',
+        desc: '영훈 주연 · 자전거 등교하는 의리파 단짝',
+        color: '#3b82f6',
+        borderColor: '#2563eb',
+        badgeBg: 'bg-blue-100 text-blue-800 border-blue-300',
+        winQuote: '공주영 보고 있냐? 내가 먼저 결승선 찍었다.',
+        defaultPhotoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Younghoon_of_The_Boyz_at_a_fan_sign_event_in_August_2019_%281%29.jpg/440px-Younghoon_of_The_Boyz_at_a_fan_sign_event_in_August_2019_%281%29.jpg',
+        photoUrl: '',
+        fallbackUrl: createSvgPortraitDataUrl('#dbeafe', '#1e293b', '#1e3a8a', '#2563eb', '영훈 (이경우)', false),
+        hasCustomPhoto: false
+      },
+      {
+        id: 'minji',
+        name: '양민지 (정다은)',
+        actorName: '정다은',
+        shortName: '양민지',
+        role: '에코 캠페이너',
+        desc: '정다은 주연 · 플로깅 앞장서는 발랄한 절친',
+        color: '#10b981',
+        borderColor: '#059669',
+        badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        winQuote: '야호! 내가 1등이다! 다회용 컵 들고 매점 가자~!',
+        defaultPhotoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Jung_Da-eun_%28actress%2C_born_1994%29_in_2019.jpg/440px-Jung_Da-eun_%28actress%2C_born_1994%29_in_2019.jpg',
+        photoUrl: '',
+        fallbackUrl: createSvgPortraitDataUrl('#d1fae5', '#5c3a21', '#047857', '#059669', '정다은 (양민지)', true),
+        hasCustomPhoto: false
+      },
+      {
+        id: 'aram',
+        name: '오아람 (다영)',
+        actorName: '다영',
+        shortName: '오아람',
+        role: '잔반제로 퀸',
+        desc: '다영 주연 · 급식 잔반 제로 실천하는 든든 친구',
+        color: '#8b5cf6',
+        borderColor: '#7c3aed',
+        badgeBg: 'bg-purple-100 text-purple-800 border-purple-300',
+        winQuote: '잔반 제로 파워로 거침없이 1등 도착!',
+        defaultPhotoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Dayoung_of_WJSN_at_a_fan_sign_event_on_June_16%2C_2019_%282%29.jpg/440px-Dayoung_of_WJSN_at_a_fan_sign_event_on_June_16%2C_2019_%282%29.jpg',
+        photoUrl: '',
+        fallbackUrl: createSvgPortraitDataUrl('#ede9fe', '#6b4226', '#5b21b6', '#7c3aed', '다영 (오아람)', true),
+        hasCustomPhoto: false
+      }
+    ];
+
+    // localStorage에서 사용자가 업로드한 배우 사진 불러오기
+    function loadSavedCustomPhotos() {
+      let savedMap = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_PHOTO_KEY);
+        if (raw) savedMap = JSON.parse(raw);
+      } catch (e) {
+        savedMap = {};
+      }
+      CHARACTERS.forEach(char => {
+        if (savedMap && savedMap[char.id]) {
+          char.photoUrl = savedMap[char.id];
+          char.hasCustomPhoto = true;
+        } else {
+          char.photoUrl = char.defaultPhotoUrl;
+          char.hasCustomPhoto = false;
+        }
+      });
+    }
+
+    function saveCustomPhotoToStorage(charId, dataUrl) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PHOTO_KEY);
+        const savedMap = raw ? JSON.parse(raw) : {};
+        savedMap[charId] = dataUrl;
+        localStorage.setItem(STORAGE_PHOTO_KEY, JSON.stringify(savedMap));
+      } catch (e) {
+        // 스토리지 용량 초과 시 메모리 상태는 유지
+      }
+    }
+
+    function resetCustomPhoto(event, charId) {
+      event.stopPropagation();
+      try {
+        const raw = localStorage.getItem(STORAGE_PHOTO_KEY);
+        if (raw) {
+          const savedMap = JSON.parse(raw);
+          delete savedMap[charId];
+          localStorage.setItem(STORAGE_PHOTO_KEY, JSON.stringify(savedMap));
+        }
+      } catch (e) {}
+      const char = CHARACTERS.find(c => c.id === charId);
+      if (char) {
+        char.photoUrl = char.defaultPhotoUrl;
+        char.hasCustomPhoto = false;
+      }
+      playSound('select');
+      renderLobbyUI();
+      updateHeaderAvatars();
+      refreshActiveTokensDOM();
+    }
+
+    // 업로드한 사진을 정사각형 280x280으로 압축 후 영구 저장
+    function handleCustomPhotoUpload(event, charId) {
+      event.stopPropagation();
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = 280;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = Math.max(0, (img.height - minSide) * 0.2);
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          const char = CHARACTERS.find(c => c.id === charId);
+          if (char) {
+            char.photoUrl = compressedDataUrl;
+            char.hasCustomPhoto = true;
+            saveCustomPhotoToStorage(charId, compressedDataUrl);
+            playSound('select');
+            renderLobbyUI();
+            updateHeaderAvatars();
+            refreshActiveTokensDOM();
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderActorPhotoHTML(char, borderWidthClass = 'border-[3px]') {
+      return `
+        <div class="photo-token-frame ${borderWidthClass}" style="border-color: ${char.borderColor};">
+          <img
+            src="${char.photoUrl || char.fallbackUrl}"
+            alt="${char.name}"
+            referrerpolicy="no-referrer"
+            onerror="this.onerror=null; this.src='${char.fallbackUrl}';"
+          />
+        </div>
+      `;
+    }
+
+    function updateHeaderAvatars() {
+      const juyoungEl = document.getElementById('header-juyoung-avatar');
+      const jarimEl = document.getElementById('header-jarim-avatar');
+      if (juyoungEl) juyoungEl.innerHTML = renderActorPhotoHTML(CHARACTERS[0], 'border-0');
+      if (jarimEl) jarimEl.innerHTML = renderActorPhotoHTML(CHARACTERS[1], 'border-0');
+    }
+
+    /* =========================================================================
+       2. 환경보호 & 환경오염 퀴즈 45문항 (4대 분야 · 중복 방지 셔플)
+       ========================================================================= */
+    const ECO_QUIZZES = [
+      // [1] ♻️ 분리배출 (13문항)
+      { cat: '♻️ 분리배출', q: '투명 페트병을 올바르게 분리배출하는 방법으로 가장 알맞은 것은?', opts: ['내용물을 비우고 라벨을 떼어 찌그러뜨린 뒤 뚜껑을 닫아 배출', '라벨을 붙인 채 일반 플라스틱과 섞어 배출', '음료가 조금 남은 상태로 그대로 배출', '종이류와 함께 묶어서 배출'], ans: 0, exp: '투명 페트병은 고품질 재활용 원료가 되므로 내용물을 비우고 비닐 라벨을 제거한 뒤 압착해서 배출해야 합니다.' },
+      { cat: '♻️ 분리배출', q: '택배 종이상자를 분리배출할 때 반드시 제거해야 하는 것은?', opts: ['운송장 스티커와 비닐 테이프', '상자 모서리 접힌 부분', '인쇄된 검은색 글씨', '골판지 안쪽 물결무늬'], ans: 0, exp: '비닐 테이프와 코팅된 운송장 스티커는 종이 재활용 과정에서 불순물이 되므로 떼어내야 합니다.' },
+      { cat: '♻️ 분리배출', q: '기름기가 심하게 묻은 치킨·피자 상자나 오염된 종이는 어디에 버려야 할까요?', opts: ['종량제 봉투(일반 쓰레기)', '종이류 분리수거함', '플라스틱 수거함', '고철 수거함'], ans: 0, exp: '기름이나 음식물로 오염된 종이는 재활용이 불가능하므로 일반 종량제 봉투에 버립니다.' },
+      { cat: '♻️ 분리배출', q: '마트 영수증(감열지)은 어느 쓰레기로 분류될까요?', opts: ['종량제 봉투(일반 쓰레기)', '종이류 분리수거함', '비닐류 분리수거함', '캔류 분리수거함'], ans: 0, exp: '감열지 영수증은 화학 코팅 처리가 되어 있어 종이 재활용이 되지 않으므로 일반 쓰레기로 버려야 합니다.' },
+      { cat: '♻️ 분리배출', q: '깨진 유리컵이나 거울은 어떻게 버려야 할까요?', opts: ['신문지 등으로 감싸 종량제 봉투(또는 불연성 마대)에 배출', '유리병 분리수거함에 그대로 넣기', '플라스틱 수거함에 넣기', '음식물 쓰레기와 함께 배출'], ans: 0, exp: '깨진 유리나 거울은 재활용 유리병과 성분이 다르고 수거 작업자가 다칠 수 있어 안전하게 감싸 일반 쓰레기/불연성 마대로 버립니다.' },
+      { cat: '♻️ 분리배출', q: '고흡수성 수지(젤 형태)가 들어있는 아이스팩의 올바른 처리법은?', opts: ['통째로 일반 쓰레기(또는 전용 수거함)에 배출하고 하수구에 버리지 않기', '가위로 잘라 싱크대 하수구에 흘려보내기', '비닐류에 통째로 분리배출하기', '음식물 쓰레기통에 넣기'], ans: 0, exp: '젤형 아이스팩 내부 충전재는 미세플라스틱의 일종으로 하수구에 버리면 심각한 수질오염을 일으킵니다.' },
+      { cat: '♻️ 분리배출', q: '다 쓴 폐건전지와 폐형광등을 일반 쓰레기와 섞어 버리면 안 되는 이유는?', opts: ['수은·납·카드뮴 등 중금속이 토양과 지하수를 오염시켜서', '불이 너무 잘 붙어서', '냄새가 많이 나서', '플라스틱으로 만들어져서'], ans: 0, exp: '폐건전지와 형광등에는 유해 중금속이 들어있어 반드시 전용 수거함에 분리배출해야 합니다.' },
+      { cat: '♻️ 분리배출', q: '안쪽에 은박(알루미늄) 코팅이 된 두유·주스 멸균팩은 어떻게 배출할까요?', opts: ['물로 헹궈 말린 뒤 일반 폐지와 구분해 종이팩(멸균팩) 전용함으로 배출', '일반 종이 신문지와 똑같이 섞어 배출', '고철 캔류로 배출', '비닐류로 배출'], ans: 0, exp: '멸균팩은 알루미늄과 폴리에틸렌이 겹쳐 있어 일반 종이와 따로 분리해야 고품질 펄프로 재활용됩니다.' },
+      { cat: '♻️ 분리배출', q: '다음 중 음식물 쓰레기가 아니라 일반 쓰레기(종량제 봉투)로 버려야 하는 것은?', opts: ['딱딱한 조개껍데기와 달걀 껍데기', '남은 김치와 밥', '사과 껍질', '삶은 채소'], ans: 0, exp: '동물이 사료로 먹을 수 없는 딱딱한 껍데기·뼈다귀·씨앗 등은 일반 쓰레기로 배출해야 합니다.' },
+      { cat: '♻️ 분리배출', q: '고추장·케첩 등이 묻은 플라스틱 용기는 어떻게 배출해야 할까요?', opts: ['깨끗이 씻어 말린 뒤 플라스틱으로 배출(안 지워지면 일반 쓰레기)', '내용물이 묻은 채로 그대로 배출', '종이류에 넣기', '캔류에 넣기'], ans: 0, exp: '이물질이 묻은 플라스틱은 재활용 선별 과정에서 오염을 일으키므로 반드시 헹군 뒤 배출합니다.' },
+      { cat: '♻️ 분리배출', q: '과자 봉지나 라면 봉지 같은 비닐류를 버릴 때 올바른 방법은?', opts: ['음식물과 물기를 털어내고 흩날리지 않게 투명 봉투에 담아 배출', '딱지처럼 꽉 접어서 종이류에 배출', '캔 안에 구겨 넣어서 배출', '물티슈와 함께 묶어서 배출'], ans: 0, exp: '이물질 없는 비닐류는 따로 모아 투명 비닐봉투에 담아 배출해야 재생 원료로 쓰입니다.' },
+      { cat: '♻️ 분리배출', q: '알루미늄 음료수 캔을 분리배출할 때 가장 좋은 방법은?', opts: ['내용물을 비우고 물로 헹군 뒤 발로 밟아 부피를 줄여 배출', '담배꽁초를 안에 넣고 배출', '플라스틱 빨대를 꽂은 채 배출', '비닐 봉투와 함께 고철함에 넣기'], ans: 0, exp: '캔 내부의 이물질을 비우고 압착하면 수거 효율이 높아지고 재활용 품질이 좋아집니다.' },
+      { cat: '♻️ 분리배출', q: '물티슈는 사용 후 어디에 버려야 할까요?', opts: ['종량제 봉투(일반 쓰레기)', '변기에 넣고 물 내리기', '종이류 분리수거함', '비닐류 분리수거함'], ans: 0, exp: '물티슈는 합성섬유(플라스틱) 소재로 물에 녹지 않아 변기 막힘과 하수 처리장 고장의 주원인이 됩니다.' },
+
+      // [2] 🌍 기후위기 & 탄소중립 (11문항)
+      { cat: '🌍 기후위기', q: '지구 온난화를 유발하는 대표적인 온실가스가 아닌 것은?', opts: ['질소(N₂)', '이산화탄소(CO₂)', '메탄(CH₄)', '아산화질소(N₂O)'], ans: 0, exp: '질소는 대기 중 약 78%를 차지하는 기체로 온실효과를 일으키지 않으며, 이산화탄소·메탄 등이 대표적 온실가스입니다.' },
+      { cat: '🌍 기후위기', q: '온실가스 배출량과 흡수량을 같게 만들어 실질적인 순배출량을 0으로 만드는 개념은?', opts: ['탄소중립 (Net-Zero)', '탄소폭발', '산성화', '열섬현상'], ans: 0, exp: '탄소중립(Net-Zero)은 배출되는 탄소만큼 숲 조성이나 탄소 포집 등으로 흡수해 실질 배출량을 0으로 만드는 것입니다.' },
+      { cat: '🌍 기후위기', q: '파리기후변화협정에서 지구 평균 기온 상승을 산업화 이전 대비 몇 도 이내로 제한하려 할까요?', opts: ['1.5℃ (최대 2℃ 미만)', '5.0℃', '8.5℃', '10.0℃'], ans: 0, exp: '기후 재앙을 막기 위해 지구 평균 기온 상승폭을 1.5℃ 이내로 억제하는 것이 국제 사회의 핵심 목표입니다.' },
+      { cat: '🌍 기후위기', q: '제품의 생산·유통·소비·폐기 전 과정에서 발생하는 온실가스 총량을 뜻하는 용어는?', opts: ['탄소발자국 (Carbon Footprint)', '물발자국', '생태통로', '오존층'], ans: 0, exp: '탄소발자국은 우리가 일상생활과 소비 활동을 통해 남기는 온실가스 배출량의 흔적을 의미합니다.' },
+      { cat: '🌍 기후위기', q: '기업이 사용하는 전력 100%를 태양광·풍력 등 재생에너지로 충당하겠다는 글로벌 캠페인은?', opts: ['RE100', 'GHG0', 'ZERO50', 'ECO10'], ans: 0, exp: 'RE100(Renewable Electricity 100%)은 2050년까지 기업 사용 전력의 100%를 재생에너지로 전환하는 국제 캠페인입니다.' },
+      { cat: '🌍 기후위기', q: '버려지는 자원에 디자인과 활용도를 더해 가치를 높인 새 제품으로 재탄생시키는 활동은?', opts: ['업사이클링 (새활용)', '다운사이클링', '그린워싱', '소각처리'], ans: 0, exp: '업사이클링(Upcycling)은 폐현수막 가방, 페트병 의류처럼 버려지는 자원에 새 가치를 불어넣는 친환경 활동입니다.' },
+      { cat: '🌍 기후위기', q: '실제로는 친환경적이지 않으면서 마치 친환경 기업·제품인 것처럼 위장 홍보하는 행위는?', opts: ['그린워싱 (위장환경주의)', '그린벨트', '에코라벨링', '탄소상쇄'], ans: 0, exp: '그린워싱(Greenwashing)은 소비자를 속이는 위장 친환경 마케팅을 뜻합니다.' },
+      { cat: '🌍 기후위기', q: '갯벌·염습지·잘피림 등 해양 생태계가 흡수·저장하는 탄소를 무엇이라 부를까요?', opts: ['블루카본 (Blue Carbon)', '블랙카본', '그레이카본', '레드카본'], ans: 0, exp: '블루카본은 육상 숲(그린카본)보다 탄소 흡수 속도가 최대 50배 빠른 해양 생태계의 탄소 흡수원입니다.' },
+      { cat: '🌍 기후위기', q: '식재료가 생산지에서 식탁까지 이동한 거리를 뜻하며, 로컬푸드를 이용하면 줄어드는 지표는?', opts: ['푸드 마일리지', '칼로리 지수', '당도 지수', '염도 지수'], ans: 0, exp: '가까운 지역 농산물(로컬푸드)을 먹으면 운송 거리가 짧아져 푸드 마일리지와 온실가스를 크게 줄일 수 있습니다.' },
+      { cat: '🌍 기후위기', q: '이산화탄소보다 온실효과가 약 25배 이상 강하며 가축의 트림·방귀나 음식물 쓰레기 부패 시 나오는 기체는?', opts: ['메탄 (CH₄)', '산소 (O₂)', '헬륨 (He)', '아르곤 (Ar)'], ans: 0, exp: '메탄은 강력한 온실가스로, 음식물 쓰레기를 줄이고 채식 위주 식단을 늘리면 배출을 크게 줄일 수 있습니다.' },
+      { cat: '🌍 기후위기', q: '지구 온난화로 북극의 빙하가 녹으면 햇빛 반사율(알베도)이 어떻게 변할까요?', opts: ['반사율이 낮아져 바다가 열을 더 많이 흡수하고 온난화가 가속된다', '반사율이 높아져 지구가 급격히 추워진다', '아무 변화가 없다', '바닷물이 모두 증발한다'], ans: 0, exp: '하얀 빙하가 줄고 어두운 바다가 넓어지면 태양열을 더 많이 흡수해 기온 상승이 더욱 빨라집니다.' },
+
+      // [3] 💧 수질·대기오염 (11문항)
+      { cat: '💧 수질·대기오염', q: '크기가 5mm 미만으로 하수처리장에서도 걸러지지 않고 바다로 흘러가 해양 생물을 위협하는 물질은?', opts: ['미세플라스틱', '규조토', '석회석', '활성탄'], ans: 0, exp: '미세플라스틱은 플라스틱 쓰레기가 부서지거나 세안제·합성섬유 세탁 과정에서 발생해 먹이사슬을 통해 인간에게도 돌아옵니다.' },
+      { cat: '💧 수질·대기오염', q: '지름이 2.5㎛(마이크로미터) 이하로 호흡기 깊숙이 침투해 건강을 해치는 대기오염 물질은?', opts: ['초미세먼지 (PM2.5)', '황사 모래알', '꽃가루', '수증기'], ans: 0, exp: 'PM2.5 초미세먼지는 머리카락 굵기의 1/20 이하로 매우 작아 폐포와 혈관까지 침투할 수 있습니다.' },
+      { cat: '💧 수질·대기오염', q: '공장 매연과 자동차 배기가스의 황산화물·질소산화물이 빗물과 결합해 내리는 현상은?', opts: ['산성비', '인공강우', '이슬비', '여우비'], ans: 0, exp: '산성비는 산림을 황폐화시키고 호수를 산성화하며 건축물과 문화재를 부식시킵니다.' },
+      { cat: '💧 수질·대기오염', q: '생활하수나 비료 성분이 강과 바다로 과도하게 유입되어 플랑크톤이 이상 증식하는 현상은?', opts: ['부영양화 (녹조·적조 현상)', '사막화', '오존층 파괴', '지반 침하'], ans: 0, exp: '질소와 인이 과다 유입되면 부영양화로 녹조·적조가 발생하고 수중 산소가 부족해져 물고기가 폐사합니다.' },
+      { cat: '💧 수질·대기오염', q: '튀김 요리 후 남은 폐식용유를 싱크대 하수구에 그대로 버리면 어떻게 될까요?', opts: ['수질오염의 주범이 되고 하수관이 막히므로 전용 수거함에 버려야 한다', '물고기들의 좋은 먹이가 된다', '하수구가 깨끗하게 소독된다', '자연적으로 바로 정화된다'], ans: 0, exp: '폐식용유 한 방울을 정화하려면 엄청난 양의 물이 필요하므로 반드시 식용유 전용 수거함에 배출해야 합니다.' },
+      { cat: '💧 수질·대기오염', q: '성층권의 오존층을 파괴하여 피부암과 백내장을 유발하는 자외선 증가의 원인이 되었던 물질은?', opts: ['프레온가스 (염화불화탄소, CFCs)', '수증기', '질소', '산소'], ans: 0, exp: '냉매·스프레이에 쓰이던 프레온가스는 몬트리올 의정서를 통해 사용이 규제되면서 오존층이 점차 회복되고 있습니다.' },
+      { cat: '💧 수질·대기오염', q: '자동차 시동을 켠 채 정차해 두는 행위를 줄여 배기가스와 연료 낭비를 막는 환경 제도는?', opts: ['자동차 공회전 제한', '차량 2부제', '버스 전용차로제', '카풀 제도'], ans: 0, exp: '불필요한 공회전을 줄이면 연료 절약은 물론 미세먼지와 온실가스 배출을 효과적으로 줄일 수 있습니다.' },
+      { cat: '💧 수질·대기오염', q: '토양 오염의 주된 원인이 아닌 것은?', opts: ['낙엽이 쌓여 부식토가 되는 현상', '농약과 화학비료의 과다 사용', '산업 폐기물의 불법 매립', '폐광산의 중금속 유출'], ans: 0, exp: '낙엽이 썩어 토양에 영양분을 공급하는 것은 자연적인 생태 순환 과정입니다.' },
+      { cat: '💧 수질·대기오염', q: '야간에 지나치게 밝은 인공조명이 생태계 교란과 수면 장애를 일으키는 환경오염은?', opts: ['빛공해 (광공해)', '소음공해', '열오염', '토양오염'], ans: 0, exp: '과도한 야간 조명은 철새의 이동 경로를 혼란시키고 곤충과 식물의 생체 리듬을 무너뜨립니다.' },
+      { cat: '💧 수질·대기오염', q: '우리나라에서 매년 봄철 편서풍을 타고 날아오며 호흡기 질환을 유발하는 모래먼지 현상은?', opts: ['황사', '해무', '스콜', '높새바람'], ans: 0, exp: '황사는 중국과 몽골의 사막화 지역에서 발생한 모래먼지가 편서풍을 타고 이동하는 현상입니다.' },
+      { cat: '💧 수질·대기오염', q: '하천에서 물의 오염 정도를 나타낼 때, 미생물이 유기물을 분해하는 데 필요한 산소량을 뜻하는 지표는?', opts: ['BOD (생물화학적 산소요구량)', 'BMI (체질량지수)', 'GDP (국내총생산)', 'UV (자외선지수)'], ans: 0, exp: 'BOD 수치가 높을수록 물속에 유기 오염물질이 많다는 뜻이며, 낮을수록 깨끗한 물입니다.' },
+
+      // [4] 🌿 친환경 실천 & 생태보전 (10문항)
+      { cat: '🌿 친환경 실천', q: '가전제품의 전원을 껐어도 플러그가 꽂혀 있을 때 소모되는 전력을 무엇이라 할까요?', opts: ['대기전력 (흡혈전력)', '정격전력', '예비전력', '태양광전력'], ans: 0, exp: '멀티탭 스위치를 끄거나 플러그를 뽑으면 가정 전력 소비의 약 6~10%를 차지하는 대기전력을 아낄 수 있습니다.' },
+      { cat: '🌿 친환경 실천', q: '조깅이나 산책을 하면서 길가의 쓰레기를 줍는 친환경 운동을 무엇이라 부를까요?', opts: ['플로깅 (Plogging / 줍깅)', '번지점프', '마라톤', '클라이밍'], ans: 0, exp: '플로깅(Plogging)은 스웨덴어 Plocka upp(줍다)와 Jogging(조깅)의 합성어로 건강과 환경을 동시에 지키는 운동입니다.' },
+      { cat: '🌿 친환경 실천', q: '에너지 절약과 탄소중립을 위한 여름철 및 겨울철 권장 실내 적정 온도는?', opts: ['여름 26℃ 이상, 겨울 20℃ 이하', '여름 18℃, 겨울 28℃', '여름 20℃, 겨울 26℃', '여름 32℃, 겨울 12℃'], ans: 0, exp: '냉난방 온도를 1℃만 조절해도 전력 소비와 온실가스를 크게 줄일 수 있습니다.' },
+      { cat: '🌿 친환경 실천', q: '스마트폰·이메일 데이터 저장과 스트리밍을 줄여 데이터센터 전력을 아끼는 활동은?', opts: ['디지털 탄소 다이어트', '아날로그 복고운동', '블루투스 캠페인', '와이파이 확장'], ans: 0, exp: '불필요한 스팸 메일함과 오래된 클라우드 파일을 정리하는 것만으로도 데이터센터 전력 소모를 줄일 수 있습니다.' },
+      { cat: '🌿 친환경 실천', q: '일회용품 사용을 줄이고 모든 자원을 재사용·재활용하여 쓰레기 배출을 0에 가깝게 만드는 운동은?', opts: ['제로 웨이스트 (Zero Waste)', '패스트 패션', '대량 소비', '일회용 라이프'], ans: 0, exp: '텀블러·장바구니·다회용기 사용 등 쓰레기 자체를 만들지 않는 생활 습관이 제로 웨이스트입니다.' },
+      { cat: '🌿 친환경 실천', q: '지구의 허파로 불리며 전 세계 산소의 약 20%를 공급하고 수많은 생물이 서식하는 열대우림은?', opts: ['아마존 열대우림', '사하라 사막', '고비 사막', '시베리아 툰드라'], ans: 0, exp: '아마존 열대우림은 막대한 양의 이산화탄소를 흡수하고 산소를 생산하는 지구 생태계의 핵심 보고입니다.' },
+      { cat: '🌿 친환경 실천', q: '양치질할 때 물을 계속 틀어놓지 않고 물컵을 사용하면 한 번에 약 몇 리터의 물을 아낄 수 있을까요?', opts: ['약 5~6리터 이상', '0.01리터', '500리터', '1,000리터'], ans: 0, exp: '수도꼭지를 30초만 틀어놓아도 약 6리터의 물이 흘러가므로 양치컵을 쓰면 소중한 수자원을 지킬 수 있습니다.' },
+      { cat: '🌿 친환경 실천', q: '유엔(UN)이 환경 보전 의식을 높이기 위해 제정한 세계 환경의 날은 매년 언제일까요?', opts: ['6월 5일', '1월 1일', '10월 31일', '12월 25일'], ans: 0, exp: '매년 6월 5일은 1972년 유엔인간환경회의에서 제정된 세계 환경의 날입니다.' },
+      { cat: '🌿 친환경 실천', q: '단절된 야생동물 서식지를 연결해 로드킬을 막고 생태계를 보호하기 위해 만든 다리·터널은?', opts: ['생태통로 (에코브리지)', '육교', '방음벽', '고속도로'], ans: 0, exp: '생태통로는 도로 건설로 끊어진 숲과 서식지를 이어주어 야생동물이 안전하게 이동하도록 돕습니다.' },
+      { cat: '🌿 친환경 실천', q: '지구상의 생물종, 유전자, 생태계의 다양성을 의미하며 기후위기 대응의 핵심 기반이 되는 개념은?', opts: ['생물다양성 (Biodiversity)', '단일경작', '도시화', '사막화'], ans: 0, exp: '생물다양성이 풍부할수록 생태계가 환경 변화와 질병에 강해지고 인류의 식량과 자원도 안정적으로 유지됩니다.' }
+    ];
+
+    /* =========================================================================
+       3. 사다리(에코 로맨스 상승) · 뱀(환경오염 위기) · 에코찬스 · 퀴즈 칸 배치
+       ========================================================================= */
+    const LADDERS = [
+      { from: 4,  to: 23, title: '자림이와 텀블러 쓰기', icon: '🥤', desc: '일회용 컵 대신 커플 텀블러 사용! 에코 포인트도 호감도도 급상승!' },
+      { from: 13, to: 34, title: '자전거 등교 챌린지', icon: '🚲', desc: '매연 없는 자전거 등교로 탄소 배출 제로 달성! 신나게 앞으로 전진!' },
+      { from: 28, to: 49, title: '이삼정보고 플로깅 데이트', icon: '🏃', desc: '학교 주변 쓰레기를 함께 줍는 플로깅 데이트 대성공!' },
+      { from: 42, to: 63, title: '매점 다회용기 간식', icon: '🍱', desc: '다회용기에 떡볶이 담아 먹기 성공! 환경도 지키고 배도 든든!' },
+      { from: 57, to: 79, title: '태양광 동아리 발명상', icon: '☀️', desc: '교내 친환경 에너지 아이디어 공모전 대상 수상! 단숨에 상위권 도약!' },
+      { from: 71, to: 95, title: '탄소중립 숲 조성 캠페인', icon: '🌳', desc: '이삼정보고 기념 나무 심기 대성공! 결승선이 바로 눈앞입니다!' }
+    ];
+
+    const SNAKES = [
+      { from: 93, to: 54, title: '일회용품 무단 투기', icon: '🗑️', desc: '분리배출을 어기고 쓰레기를 버려 선도부 적발! 한참 뒤로 미끄러집니다.' },
+      { from: 77, to: 46, title: '분리수거 안 해서 벌청소', icon: '🧹', desc: '플라스틱에 음식물을 묻힌 채 버려 방과 후 분리수거장 벌청소 당첨!' },
+      { from: 61, to: 31, title: '미세먼지·스모그 경보', icon: '🏭', desc: '공장 매연과 미세먼지 경보 발령! 야외 데이트가 취소되어 뒤로 후퇴합니다.' },
+      { from: 38, to: 17, title: '빈 교실 에어컨 켜둠', icon: '❄️', desc: '아무도 없는 교실에 에어컨을 켜두고 하교해서 에너지 낭비 경고!' }
+    ];
+
+    // 19개의 환경퀴즈 칸 (사다리·뱀 시작/끝 칸과 겹치지 않도록 배치)
+    const QUIZ_CELLS = [3, 7, 11, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 66, 70, 75, 81, 86, 91];
+
+    // 6개의 에코찬스(황금 환경 미션 카드) 칸
+    const CHANCE_CELLS = [9, 22, 36, 52, 68, 84];
+
+    const ECO_CHANCE_CARDS = [
+      { title: '급식 잔반 제로 달성!', icon: '🍽️', desc: '점심 급식을 남김없이 깨끗하게 비워 음식물 쓰레기를 줄였습니다!', ecoDelta: 20, moveDelta: 2 },
+      { title: '장바구니 에코백 지참!', icon: '🛍️', desc: '비닐봉투 대신 예쁜 에코백을 사용해 칭찬을 받았습니다!', ecoDelta: 15, moveDelta: 1 },
+      { title: '대기전력 멀티탭 OFF!', icon: '🔌', desc: '사용하지 않는 전자제품 플러그를 뽑아 전기를 절약했습니다!', ecoDelta: 15, moveDelta: 2 },
+      { title: '자림이에게 손수건 선물!', icon: '🧣', desc: '종이타월 대신 손수건을 쓰자며 건넨 센스 만점 선물!', ecoDelta: 20, moveDelta: 3 },
+      { title: '일회용 빨대 사용 경고', icon: '🥤', desc: '카페에서 일회용 플라스틱 빨대를 사용해 에코 포인트가 소폭 감소합니다.', ecoDelta: -5, moveDelta: -1 },
+      { title: '페트병 라벨 떼기 달인!', icon: '♻️', desc: '반 친구들에게 투명 페트병 분리배출 시범을 보여주었습니다!', ecoDelta: 15, moveDelta: 2 },
+      { title: '이메일함 정리 캠페인', icon: '📧', desc: '스팸 메일 300통을 삭제해 디지털 탄소발자국을 줄였습니다!', ecoDelta: 10, moveDelta: 1 },
+      { title: '비 오는 날 우산 공유!', icon: '☂️', desc: '비닐우산을 새로 사지 않고 우산을 함께 쓰며 환경도 지키고 심쿵!', ecoDelta: 20, moveDelta: 2 }
+    ];
+
+    /* =========================================================================
+       4. 게임 상태 관리 변수
+       ========================================================================= */
+    let selectedPlayerCount = 2;
+    let activeSlotIndex = 0;
+    let slotAssignments = ['juyoung', 'jarim', 'kyungwoo', 'minji'];
+
+    let players = [];
+    let currentTurnIndex = 0;
+    let isMoving = false;
+    let gameActive = false;
+    let soundEnabled = true;
+
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+
+    // 퀴즈 상태 (중복 방지 셔플 풀)
+    let remainingQuizIndices = [];
+    let solvedQuizCount = 0;
+    let activeQuizContext = null; // { player, rolledValue, isPractice }
+
+    /* =========================================================================
+       5. Tone.js 효과음 유틸리티
+       ========================================================================= */
+    let synth = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!synth && window.Tone) {
+        synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.01, decay: 0.14, sustain: 0.08, release: 0.25 }
+        }).toDestination();
+      }
+      if (window.Tone && Tone.context.state !== 'running') {
+        Tone.start();
+      }
+      return synth;
+    }
+
+    function playSound(type) {
+      const s = ensureAudio();
+      if (!s) return;
+      const now = Tone.now();
+      if (type === 'select') {
+        s.triggerAttackRelease('C5', '16n', now);
+      } else if (type === 'dice') {
+        s.triggerAttackRelease(['G4', 'B4', 'D5'], '32n', now);
+      } else if (type === 'step') {
+        s.triggerAttackRelease('E5', '32n', now);
+      } else if (type === 'ladder') {
+        s.triggerAttackRelease('C5', '16n', now);
+        s.triggerAttackRelease('E5', '16n', now + 0.07);
+        s.triggerAttackRelease('G5', '16n', now + 0.14);
+        s.triggerAttackRelease('C6', '8n', now + 0.21);
+      } else if (type === 'snake') {
+        s.triggerAttackRelease('G4', '16n', now);
+        s.triggerAttackRelease('Eb4', '16n', now + 0.09);
+        s.triggerAttackRelease('C4', '8n', now + 0.18);
+      } else if (type === 'win') {
+        s.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+        s.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.16);
+        s.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.32);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    /* =========================================================================
+       6. 1~100 말판 그리드 및 사다리/뱀 SVG 오버레이 렌더링
+       ========================================================================= */
+    function getGridCoords(cellNum) {
+      const zeroIdx = cellNum - 1;
+      const rowFromBottom = Math.floor(zeroIdx / 10);
+      const row = 9 - rowFromBottom;
+      const rem = zeroIdx % 10;
+      const col = (rowFromBottom % 2 === 0) ? rem : (9 - rem);
+      return { row, col };
+    }
+
+    function getCellCenterSVG(cellNum) {
+      const { row, col } = getGridCoords(cellNum);
+      return { x: col * 100 + 50, y: row * 100 + 50 };
+    }
+
+    function renderBoard() {
+      const gridEl = document.getElementById('board-grid');
+      gridEl.innerHTML = '';
+
+      for (let r = 0; r < 10; r++) {
+        const rowFromBottom = 9 - r;
+        for (let c = 0; c < 10; c++) {
+          const rem = (rowFromBottom % 2 === 0) ? c : (9 - c);
+          const cellNum = rowFromBottom * 10 + rem + 1;
+
+          const ladder = LADDERS.find(l => l.from === cellNum);
+          const snake = SNAKES.find(s => s.from === cellNum);
+          const isQuiz = QUIZ_CELLS.includes(cellNum);
+          const isChance = CHANCE_CELLS.includes(cellNum);
+
+          const isEvenChecker = (r + c) % 2 === 0;
+          let bgClass = isEvenChecker ? 'cell-pink' : 'cell-cream';
+          if (isQuiz) bgClass = 'cell-quiz';
+          if (isChance) bgClass = 'cell-chance';
+          if (cellNum === 1) bgClass = 'cell-start';
+          if (cellNum === 100) bgClass = 'cell-goal';
+
+          const cellDiv = document.createElement('div');
+          cellDiv.className = `board-cell ${bgClass}`;
+          cellDiv.dataset.cell = cellNum;
+
+          let topLabel = `<span class="font-jua text-[11px] sm:text-sm leading-none ${cellNum === 100 ? 'text-white' : 'text-[#5c300b]'}">${cellNum}</span>`;
+          if (cellNum === 1) {
+            topLabel = `<span class="font-jua text-[9px] sm:text-[11px] text-rose-800 leading-none">START<br><span class="text-[8px]">등교</span></span>`;
+          } else if (cellNum === 100) {
+            topLabel = `<span class="font-jua text-[9px] sm:text-[11px] text-white leading-none">GOAL<br><span class="text-[8px]">해피엔딩♥</span></span>`;
+          }
+
+          let eventBadge = '';
+          if (ladder) {
+            eventBadge = `<div class="mt-auto bg-pink-500/95 text-white rounded px-1 py-0.5 text-[7px] sm:text-[8px] font-bold leading-tight text-center shadow-sm truncate" title="${ladder.title} (${ladder.from}→${ladder.to})">${ladder.icon} ${ladder.title}</div>`;
+          } else if (snake) {
+            eventBadge = `<div class="mt-auto bg-indigo-600/95 text-white rounded px-1 py-0.5 text-[7px] sm:text-[8px] font-bold leading-tight text-center shadow-sm truncate" title="${snake.title} (${snake.from}→${snake.to})">${snake.icon} ${snake.title}</div>`;
+          } else if (isQuiz) {
+            eventBadge = `<div class="mt-auto bg-emerald-600/90 text-white rounded px-1 py-0.5 text-[7px] sm:text-[8px] font-bold leading-tight text-center truncate">🌱 환경퀴즈</div>`;
+          } else if (isChance) {
+            eventBadge = `<div class="mt-auto bg-amber-500/95 text-white rounded px-1 py-0.5 text-[7px] sm:text-[8px] font-bold leading-tight text-center truncate">🎁 에코찬스</div>`;
+          }
+
+          cellDiv.innerHTML = `${topLabel}${eventBadge}`;
+          gridEl.appendChild(cellDiv);
+        }
+      }
+
+      renderBoardOverlaySVG();
+    }
+
+    function renderBoardOverlaySVG() {
+      const svg = document.getElementById('board-svg-overlay');
+      let svgContent = '';
+
+      // 1. 에코 사다리 (핑크 & 에메랄드 레일)
+      LADDERS.forEach((ladder, idx) => {
+        const start = getCellCenterSVG(ladder.from);
+        const end = getCellCenterSVG(ladder.to);
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const len = Math.hypot(dx, dy);
+        const nx = (-dy / len) * 15;
+        const ny = (dx / len) * 15;
+
+        const railColor = idx % 2 === 0 ? '#ec4899' : '#059669';
+        const rungColor = idx % 2 === 0 ? '#fbcfe8' : '#a7f3d0';
+
+        svgContent += `
+          <line x1="${start.x + nx}" y1="${start.y + ny}" x2="${end.x + nx}" y2="${end.y + ny}" stroke="${railColor}" stroke-width="7" stroke-linecap="round" opacity="0.88" />
+          <line x1="${start.x - nx}" y1="${start.y - ny}" x2="${end.x - nx}" y2="${end.y - ny}" stroke="${railColor}" stroke-width="7" stroke-linecap="round" opacity="0.88" />
+        `;
+
+        const steps = Math.max(4, Math.floor(len / 34));
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const rx = start.x + dx * t;
+          const ry = start.y + dy * t;
+          svgContent += `<line x1="${rx + nx}" y1="${ry + ny}" x2="${rx - nx}" y2="${ry - ny}" stroke="${rungColor}" stroke-width="5.5" stroke-linecap="round" opacity="0.95" />`;
+        }
+      });
+
+      // 2. 오염 미끄럼틀(뱀)
+      SNAKES.forEach((snake, idx) => {
+        const start = getCellCenterSVG(snake.from);
+        const end = getCellCenterSVG(snake.to);
+        const midX = (start.x + end.x) / 2;
+        const midY = (start.y + end.y) / 2;
+        const offset = (idx % 2 === 0 ? 70 : -70);
+
+        const bodyColor = idx === 0 ? '#f43f5e' : (idx === 1 ? '#0284c7' : (idx === 2 ? '#7c3aed' : '#d97706'));
+        const pathD = `M ${start.x} ${start.y} Q ${start.x + offset} ${midY - 30}, ${midX} ${midY} T ${end.x} ${end.y}`;
+
+        svgContent += `
+          <path d="${pathD}" fill="none" stroke="#1e293b" stroke-width="17" stroke-linecap="round" opacity="0.3" />
+          <path d="${pathD}" fill="none" stroke="${bodyColor}" stroke-width="13" stroke-linecap="round" opacity="0.88" />
+          <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="9 13" stroke-linecap="round" opacity="0.85" />
+          <circle cx="${start.x}" cy="${start.y}" r="12" fill="${bodyColor}" stroke="#1e293b" stroke-width="2.5" />
+          <circle cx="${start.x - 4}" cy="${start.y - 3}" r="2.2" fill="white" />
+          <circle cx="${start.x + 4}" cy="${start.y - 3}" r="2.2" fill="white" />
+        `;
+      });
+
+      svg.innerHTML = svgContent;
+    }
+
+    /* =========================================================================
+       7. 게임 시작 전 캐릭터 말 고르기 화면 로직
+       ========================================================================= */
+    function openCharacterModal() {
+      gameActive = false;
+      stopTimer();
+      document.getElementById('winner-modal').classList.add('hidden');
+      document.getElementById('winner-modal').classList.remove('flex');
+      document.getElementById('character-select-modal').classList.remove('hidden');
+      document.getElementById('character-select-modal').classList.add('flex');
+      renderLobbyUI();
+    }
+
+    function setPlayerCount(count) {
+      playSound('select');
+      selectedPlayerCount = count;
+      if (activeSlotIndex >= count) {
+        activeSlotIndex = 0;
+      }
+      if (count === 1 && slotAssignments[0] === slotAssignments[1]) {
+        slotAssignments[1] = slotAssignments[0] === 'juyoung' ? 'jarim' : 'juyoung';
+      }
+      renderLobbyUI();
+    }
+
+    function selectSlot(idx) {
+      playSound('select');
+      activeSlotIndex = idx;
+      renderLobbyUI();
+    }
+
+    function assignCharacterToActiveSlot(charId) {
+      playSound('select');
+      const totalActiveSlots = selectedPlayerCount === 1 ? 2 : selectedPlayerCount;
+
+      for (let i = 0; i < totalActiveSlots; i++) {
+        if (i !== activeSlotIndex && slotAssignments[i] === charId) {
+          slotAssignments[i] = slotAssignments[activeSlotIndex];
+          break;
+        }
+      }
+      slotAssignments[activeSlotIndex] = charId;
+
+      if (activeSlotIndex + 1 < totalActiveSlots) {
+        activeSlotIndex++;
+      }
+      renderLobbyUI();
+    }
+
+    function renderLobbyUI() {
+      // 1. 인원수 버튼 활성화 스타일
+      [1, 2, 3, 4].forEach(num => {
+        const btn = document.getElementById(`count-btn-${num}`);
+        if (num === selectedPlayerCount) {
+          btn.className = 'count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 border-pink-600 bg-pink-500 text-white shadow cursor-pointer';
+        } else {
+          btn.className = 'count-btn px-3.5 py-1.5 rounded-xl font-jua text-sm border-2 border-pink-200 bg-white text-gray-700 hover:bg-pink-100 cursor-pointer';
+        }
+      });
+
+      // 2. 플레이어 슬롯 렌더링
+      const slotsContainer = document.getElementById('player-slots-container');
+      slotsContainer.innerHTML = '';
+      const totalSlots = selectedPlayerCount === 1 ? 2 : selectedPlayerCount;
+
+      for (let i = 0; i < totalSlots; i++) {
+        const isAI = (selectedPlayerCount === 1 && i === 1);
+        const charObj = CHARACTERS.find(c => c.id === slotAssignments[i]) || CHARACTERS[i];
+        const isSelected = (i === activeSlotIndex);
+
+        const slotDiv = document.createElement('div');
+        slotDiv.onclick = () => selectSlot(i);
+        slotDiv.className = `rounded-2xl p-2 border-2 cursor-pointer transition flex flex-col items-center text-center ${
+          isSelected
+            ? 'border-pink-500 bg-pink-100/90 ring-2 ring-pink-400 shadow-md scale-[1.02]'
+            : 'border-gray-200 bg-white hover:border-pink-300'
+        }`;
+
+        slotDiv.innerHTML = `
+          <div class="text-[11px] font-bold px-2 py-0.5 rounded-full mb-1 ${isAI ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-500 text-white'}">
+            ${isAI ? '🤖 AI 상대' : `${i + 1}P 플레이어`}
+          </div>
+          <div class="w-14 h-14 my-0.5">${renderActorPhotoHTML(charObj, 'border-[3px]')}</div>
+          <div class="font-jua text-sm text-gray-800 mt-1">${charObj.shortName} <span class="text-xs font-sans text-gray-500">(${charObj.actorName})</span></div>
+          <div class="text-[10px] text-pink-600 font-bold">${isSelected ? '✨ 말 고르는 중' : '클릭하여 선택'}</div>
+        `;
+        slotsContainer.appendChild(slotDiv);
+      }
+
+      // 3. 안내 문구
+      const guideEl = document.getElementById('active-slot-guide');
+      if (selectedPlayerCount === 1 && activeSlotIndex === 1) {
+        guideEl.textContent = '🤖 AI 상대의 말을 선택 중입니다';
+      } else {
+        guideEl.textContent = `👉 ${activeSlotIndex + 1}P 플레이어의 말을 선택 중입니다`;
+      }
+
+      // 4. 5종 배우 카드 렌더링
+      const cardsGrid = document.getElementById('character-cards-grid');
+      cardsGrid.innerHTML = '';
+
+      CHARACTERS.forEach(char => {
+        let assignedLabel = '';
+        for (let i = 0; i < totalSlots; i++) {
+          if (slotAssignments[i] === char.id) {
+            assignedLabel = (selectedPlayerCount === 1 && i === 1) ? '🤖 AI 선택됨' : `${i + 1}P 선택됨`;
+          }
+        }
+
+        const isCurrentSlotChar = slotAssignments[activeSlotIndex] === char.id;
+
+        const card = document.createElement('div');
+        card.onclick = () => assignCharacterToActiveSlot(char.id);
+        card.className = `rounded-2xl p-2.5 border-2 transition cursor-pointer flex flex-col items-center text-center relative ${
+          isCurrentSlotChar
+            ? 'border-pink-500 bg-pink-50 shadow-md -translate-y-0.5'
+            : assignedLabel
+              ? 'border-amber-400 bg-amber-50/75'
+              : 'border-gray-200 bg-white hover:border-pink-300 hover:shadow'
+        }`;
+
+        card.innerHTML = `
+          ${assignedLabel ? `<span class="absolute -top-2 right-1.5 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow z-10">${assignedLabel}</span>` : ''}
+          ${char.hasCustomPhoto ? `<span class="absolute -top-2 left-1.5 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow z-10">내 사진 유지됨</span>` : ''}
+          <div class="w-16 h-16 sm:w-20 sm:h-20 mt-1 shadow-md rounded-full">${renderActorPhotoHTML(char, 'border-[3px]')}</div>
+          <div class="font-jua text-sm sm:text-base text-gray-800 mt-1.5 leading-tight">${char.name}</div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border mt-1 ${char.badgeBg}">${char.role}</span>
+          <p class="text-[10px] text-gray-500 mt-1 leading-tight line-clamp-2">${char.desc}</p>
+          <div class="mt-1.5 flex items-center justify-center gap-1 flex-wrap" onclick="event.stopPropagation()">
+            <label class="inline-flex items-center gap-1 text-[10px] font-bold text-gray-700 hover:text-pink-600 bg-gray-100 hover:bg-pink-100 border border-gray-300 px-2 py-0.5 rounded-full cursor-pointer transition">
+              <span>📷 사진 교체</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event, '${char.id}')" />
+            </label>
+            ${char.hasCustomPhoto ? `<button type="button" onclick="resetCustomPhoto(event, '${char.id}')" class="text-[9px] font-bold text-gray-500 hover:text-red-600 bg-white border border-gray-300 px-1.5 py-0.5 rounded-full cursor-pointer">초기화</button>` : ''}
+          </div>
+        `;
+        cardsGrid.appendChild(card);
+      });
+    }
+
+    function renderQuickPlayersBar() {
+      const container = document.getElementById('quick-players-pills');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const listToShow = players.length > 0 ? players : [0, 1].map(i => ({
+        label: i === 0 ? '1P 공주영' : '2P 왕자림',
+        character: CHARACTERS[i],
+        isAI: false
+      }));
+
+      listToShow.forEach((p, idx) => {
+        const pill = document.createElement('button');
+        pill.onclick = () => {
+          activeSlotIndex = idx;
+          openCharacterModal();
+        };
+        pill.className = 'flex items-center gap-1.5 bg-pink-50 hover:bg-pink-100 border border-pink-300 rounded-full pl-1 pr-2.5 py-0.5 text-xs font-bold text-gray-800 transition cursor-pointer';
+        pill.innerHTML = `
+          <span class="w-6 h-6 inline-block">${renderActorPhotoHTML(p.character, 'border')}</span>
+          <span>${p.label}</span>
+          <span class="text-[10px] text-pink-600">변경▾</span>
+        `;
+        container.appendChild(pill);
+      });
+    }
+
+    /* =========================================================================
+       8. 게임 시작 & 플레이어 토큰 배치 및 업데이트
+       ========================================================================= */
+    function buildPlayersFromSlots() {
+      const totalSlots = selectedPlayerCount === 1 ? 2 : selectedPlayerCount;
+      players = [];
+      for (let i = 0; i < totalSlots; i++) {
+        const charObj = CHARACTERS.find(c => c.id === slotAssignments[i]) || CHARACTERS[i];
+        const isAI = (selectedPlayerCount === 1 && i === 1);
+        players.push({
+          slotIndex: i,
+          label: isAI ? `AI ${charObj.shortName}` : `${i + 1}P ${charObj.shortName}`,
+          isAI: isAI,
+          character: charObj,
+          position: 1,
+          ecoPoints: 0,
+          hearts: 0,
+          laddersClimbed: 0,
+          quizCorrect: 0
+        });
+      }
+    }
+
+    function startGameWithSelectedTokens() {
+      playSound('ladder');
+      buildPlayersFromSlots();
+      document.getElementById('character-select-modal').classList.add('hidden');
+      document.getElementById('character-select-modal').classList.remove('flex');
+      initMatchState();
+    }
+
+    function resetCurrentMatch() {
+      if (players.length === 0) {
+        buildPlayersFromSlots();
+      }
+      document.getElementById('winner-modal').classList.add('hidden');
+      document.getElementById('winner-modal').classList.remove('flex');
+
+      players.forEach(p => {
+        p.position = 1;
+        p.ecoPoints = 0;
+        p.hearts = 0;
+        p.laddersClimbed = 0;
+        p.quizCorrect = 0;
+      });
+      initMatchState();
+    }
+
+    function resetQuizDeck() {
+      remainingQuizIndices = ECO_QUIZZES.map((_, idx) => idx);
+      for (let i = remainingQuizIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [remainingQuizIndices[i], remainingQuizIndices[j]] = [remainingQuizIndices[j], remainingQuizIndices[i]];
+      }
+      solvedQuizCount = 0;
+      updateQuizProgressBadge();
+    }
+
+    function updateQuizProgressBadge() {
+      const badge = document.getElementById('quiz-progress-badge');
+      if (badge) {
+        badge.textContent = `퀴즈 ${solvedQuizCount}/${ECO_QUIZZES.length} 풀음`;
+      }
+    }
+
+    function initMatchState() {
+      currentTurnIndex = 0;
+      isMoving = false;
+      gameActive = true;
+      elapsedSeconds = 0;
+      resetQuizDeck();
+
+      refreshActiveTokensDOM();
+      renderQuickPlayersBar();
+
+      const logEl = document.getElementById('event-log');
+      logEl.innerHTML = '';
+      addLog('🌸 이삼정보고 등교 완료! 1번 칸에서 지구 지킴이 레이스를 시작합니다.', 'text-emerald-700 font-bold');
+
+      updateAllTokenPositions();
+      updateTurnUI();
+      startTimer();
+    }
+
+    function refreshActiveTokensDOM() {
+      const tokensLayer = document.getElementById('tokens-layer');
+      if (!tokensLayer) return;
+      tokensLayer.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        const tokenEl = document.createElement('div');
+        tokenEl.id = `player-token-${idx}`;
+        tokenEl.className = 'player-token';
+        tokenEl.innerHTML = `
+          <div class="relative w-full h-full">
+            ${renderActorPhotoHTML(p.character, 'border-[3px]')}
+            <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-white text-[8px] font-bold px-1.5 py-0.2 rounded-full whitespace-nowrap shadow" style="background-color: ${p.character.borderColor};">
+              ${p.isAI ? 'AI' : `${idx + 1}P`}·${p.character.actorName}
+            </span>
+          </div>
+        `;
+        tokensLayer.appendChild(tokenEl);
+      });
+      updateAllTokenPositions();
+      updateTurnUI();
+    }
+
+    function updateAllTokenPositions() {
+      const offsets = [
+        { dx: -1.4, dy: -1.4 },
+        { dx: 1.4,  dy: -1.4 },
+        { dx: -1.4, dy: 1.4 },
+        { dx: 1.4,  dy: 1.4 }
+      ];
+
+      players.forEach((p, idx) => {
+        const tokenEl = document.getElementById(`player-token-${idx}`);
+        if (!tokenEl) return;
+
+        const { row, col } = getGridCoords(p.position);
+        const sameCellPlayers = players.filter(other => other.position === p.position);
+        const orderInCell = sameCellPlayers.indexOf(p);
+        const off = sameCellPlayers.length > 1 ? offsets[orderInCell % 4] : { dx: 0, dy: 0 };
+
+        tokenEl.style.left = `${col * 10 + 0.6 + off.dx}%`;
+        tokenEl.style.top = `${row * 10 + 0.6 + off.dy}%`;
+
+        if (idx === currentTurnIndex && gameActive) {
+          tokenEl.classList.add('token-bounce');
+          tokenEl.style.zIndex = 35;
+        } else {
+          tokenEl.classList.remove('token-bounce');
+          tokenEl.style.zIndex = 30;
+        }
+      });
+    }
+
+    function updateTurnUI() {
+      const currentPlayer = players[currentTurnIndex];
+      if (!currentPlayer) return;
+
+      document.getElementById('current-turn-name').innerHTML = `
+        <span class="w-8 h-8 inline-block shrink-0">${renderActorPhotoHTML(currentPlayer.character, 'border-2')}</span>
+        <span>${currentPlayer.label}의 차례</span>
+      `;
+
+      const trees = Math.floor(currentPlayer.ecoPoints / 30);
+      document.getElementById('stat-eco').textContent = `${currentPlayer.ecoPoints}pt`;
+      document.getElementById('stat-trees').textContent = `${trees}그루`;
+      document.getElementById('stat-hearts').textContent = `${Math.min(10, currentPlayer.hearts)}/10`;
+
+      const listEl = document.getElementById('players-status-list');
+      listEl.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        const isCurrent = (idx === currentTurnIndex);
+        const pTrees = Math.floor(p.ecoPoints / 30);
+        const item = document.createElement('div');
+        item.className = `flex items-center justify-between p-2 rounded-2xl border-2 transition ${
+          isCurrent ? 'border-emerald-500 bg-emerald-50/70 shadow-sm' : 'border-gray-100 bg-gray-50/70'
+        }`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 shrink-0">${renderActorPhotoHTML(p.character, 'border-2')}</div>
+            <div>
+              <div class="font-jua text-sm text-gray-800 flex items-center gap-1">
+                <span>${p.label}</span>
+                ${isCurrent ? '<span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.2 rounded-full">TURN</span>' : ''}
+              </div>
+              <div class="text-[11px] text-gray-600 font-medium">
+                🌱 ${p.ecoPoints}pt · 🌳 ${pTrees}그루 · 💖 ${p.hearts}
+              </div>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="font-jua text-base text-rose-600">${p.position}번</span>
+            <span class="block text-[10px] text-gray-400">위치</span>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      const rollBtn = document.getElementById('roll-btn');
+      rollBtn.disabled = (currentPlayer.isAI || isMoving || !gameActive);
+    }
+
+    function addLog(message, extraClass = 'text-gray-700') {
+      const logEl = document.getElementById('event-log');
+      const entry = document.createElement('div');
+      entry.className = `py-1 px-2 rounded-lg bg-pink-50/70 border border-pink-100 ${extraClass}`;
+      entry.textContent = message;
+      logEl.prepend(entry);
+    }
+
+    /* =========================================================================
+       9. 주사위 굴리기 & 한 칸씩 이동 & 사다리/뱀/환경퀴즈/에코찬스 처리
+       ========================================================================= */
+    function handleRollClick() {
+      if (!gameActive || isMoving) return;
+      const currentPlayer = players[currentTurnIndex];
+      if (currentPlayer.isAI) return;
+      executeDiceRoll();
+    }
+
+    function executeDiceRoll() {
+      if (!gameActive || isMoving) return;
+      isMoving = true;
+      updateTurnUI();
+      playSound('dice');
+
+      const diceCube = document.getElementById('dice-cube');
+      const badge = document.getElementById('dice-result-badge');
+      badge.textContent = '주사위 굴리는 중... 🎲';
+      diceCube.classList.add('dice-rolling');
+
+      const rolled = Math.floor(Math.random() * 6) + 1;
+
+      setTimeout(() => {
+        diceCube.classList.remove('dice-rolling');
+        setDiceFaceRotation(rolled);
+        badge.textContent = `주사위 결과: [ ${rolled} ] 칸 전진!`;
+
+        const currentPlayer = players[currentTurnIndex];
+        addLog(`🎲 ${currentPlayer.label}님이 주사위 [ ${rolled} ]을(를) 굴렸습니다.`);
+        movePlayerStepByStep(currentPlayer, rolled);
+      }, 600);
+    }
+
+    function setDiceFaceRotation(num) {
+      const diceCube = document.getElementById('dice-cube');
+      const rotations = {
+        1: 'rotateX(0deg) rotateY(0deg)',
+        2: 'rotateX(0deg) rotateY(-90deg)',
+        3: 'rotateX(0deg) rotateY(180deg)',
+        4: 'rotateX(0deg) rotateY(90deg)',
+        5: 'rotateX(-90deg) rotateY(0deg)',
+        6: 'rotateX(90deg) rotateY(0deg)'
+      };
+      diceCube.style.transform = rotations[num];
+    }
+
+    function movePlayerStepByStep(player, steps) {
+      let remaining = steps;
+      const stepTimer = setInterval(() => {
+        if (remaining > 0 && player.position < 100) {
+          player.position++;
+          remaining--;
+          playSound('step');
+          updateAllTokenPositions();
+          updateTurnUI();
+        } else {
+          clearInterval(stepTimer);
+          checkCellEvents(player, steps);
+        }
+      }, 220);
+    }
+
+    function checkCellEvents(player, rolledValue) {
+      // 1. 100번 해피엔딩 도착
+      if (player.position >= 100) {
+        player.position = 100;
+        player.hearts += 3;
+        player.ecoPoints += 15;
+        updateAllTokenPositions();
+        updateTurnUI();
+        handleVictory(player);
+        return;
+      }
+
+      // 2. 에코 사다리 칸 도착
+      const ladder = LADDERS.find(l => l.from === player.position);
+      if (ladder) {
+        playSound('ladder');
+        player.hearts += 2;
+        player.ecoPoints += 15;
+        player.laddersClimbed += 1;
+
+        showEventPopup('ladder', ladder.icon, ladder.title, ladder.desc, `${ladder.from}번 ➔ ${ladder.to}번 상승! (+15pt)`, () => {
+          player.position = ladder.to;
+          addLog(`🪜 [${ladder.title}] ${player.label}: ${ladder.from}번 ➔ ${ladder.to}번 급상승! (+15pt)`, 'text-rose-600 font-bold');
+          updateAllTokenPositions();
+          updateTurnUI();
+          if (player.position >= 100) handleVictory(player);
+          else finishTurn(player, rolledValue);
+        });
+        return;
+      }
+
+      // 3. 오염 미끄럼틀(뱀) 칸 도착
+      const snake = SNAKES.find(s => s.from === player.position);
+      if (snake) {
+        playSound('snake');
+        player.ecoPoints = Math.max(0, player.ecoPoints - 5);
+
+        showEventPopup('snake', snake.icon, snake.title, snake.desc, `${snake.from}번 ➔ ${snake.to}번 하락! (-5pt)`, () => {
+          player.position = snake.to;
+          addLog(`🐍 [${snake.title}] ${player.label}: ${snake.from}번 ➔ ${snake.to}번 미끄러짐...`, 'text-indigo-600 font-bold');
+          updateAllTokenPositions();
+          updateTurnUI();
+          finishTurn(player, rolledValue);
+        });
+        return;
+      }
+
+      // 4. 🌱 환경보호·환경오염 퀴즈 칸 도착
+      if (QUIZ_CELLS.includes(player.position)) {
+        triggerEcoQuiz(player, rolledValue, false);
+        return;
+      }
+
+      // 5. 🎁 에코찬스 칸 도착
+      if (CHANCE_CELLS.includes(player.position)) {
+        const card = ECO_CHANCE_CARDS[Math.floor(Math.random() * ECO_CHANCE_CARDS.length)];
+        const isGood = card.moveDelta >= 0;
+        playSound(isGood ? 'ladder' : 'snake');
+
+        const nextPos = Math.max(1, Math.min(100, player.position + card.moveDelta));
+        player.ecoPoints = Math.max(0, player.ecoPoints + card.ecoDelta);
+        if (isGood) player.hearts += 1;
+
+        const moveStr = `${card.moveDelta >= 0 ? '+' : ''}${card.moveDelta}칸 이동 (${card.ecoDelta >= 0 ? '+' : ''}${card.ecoDelta}pt)`;
+        showEventPopup(isGood ? 'chance' : 'snake', card.icon, `에코찬스: ${card.title}`, card.desc, moveStr, () => {
+          player.position = nextPos;
+          addLog(`🎁 [${card.title}] ${player.label}: ${moveStr}`, isGood ? 'text-amber-700 font-bold' : 'text-indigo-600 font-bold');
+          updateAllTokenPositions();
+          updateTurnUI();
+          if (player.position >= 100) handleVictory(player);
+          else finishTurn(player, rolledValue);
+        });
+        return;
+      }
+
+      // 일반 칸 소소한 보상
+      if (player.position % 4 === 0) {
+        player.ecoPoints += 5;
+      } else if (player.position % 5 === 0) {
+        player.hearts += 1;
+      }
+      updateTurnUI();
+      finishTurn(player, rolledValue);
+    }
+
+    /* =========================================================================
+       10. 환경보호·환경오염 퀴즈 출제 및 채점 로직 (중복 방지 45문항)
+       ========================================================================= */
+    function drawNextQuiz() {
+      if (remainingQuizIndices.length === 0) {
+        resetQuizDeck();
+      }
+      const idx = remainingQuizIndices.pop();
+      solvedQuizCount++;
+      updateQuizProgressBadge();
+      return ECO_QUIZZES[idx];
+    }
+
+    function openPracticeQuiz() {
+      const currentPlayer = players[currentTurnIndex] || {
+        label: '이삼정보고 학생',
+        isAI: false,
+        ecoPoints: 0,
+        quizCorrect: 0
+      };
+      triggerEcoQuiz(currentPlayer, 0, true);
+    }
+
+    function triggerEcoQuiz(player, rolledValue, isPractice) {
+      const quiz = drawNextQuiz();
+      activeQuizContext = { player, rolledValue, isPractice, quiz };
+
+      // 4개 보기를 랜덤 순서로 섞어 출제
+      const shuffledOptions = quiz.opts.map((text, idx) => ({
+        text,
+        isCorrect: idx === quiz.ans
+      }));
+      for (let i = shuffledOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+      }
+
+      const modal = document.getElementById('quiz-modal');
+      document.getElementById('quiz-category-badge').textContent = quiz.cat;
+      document.getElementById('quiz-reward-badge').textContent = isPractice ? '연습 퀴즈 (+5pt)' : '정답 시 +15pt & +2칸!';
+      document.getElementById('quiz-player-label').textContent = isPractice
+        ? `🌿 환경보호·오염 퀴즈 연습 모드 (${solvedQuizCount}/${ECO_QUIZZES.length}번째 문제)`
+        : `🌱 ${player.label}님의 환경퀴즈 도전!`;
+      document.getElementById('quiz-question-text').textContent = `Q. ${quiz.q}`;
+
+      const feedbackBox = document.getElementById('quiz-feedback-box');
+      const continueBtn = document.getElementById('quiz-continue-btn');
+      feedbackBox.classList.add('hidden');
+      continueBtn.classList.add('hidden');
+
+      const optionsContainer = document.getElementById('quiz-options-container');
+      optionsContainer.innerHTML = '';
+
+      shuffledOptions.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn w-full text-left p-3 rounded-2xl border-2 border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-500 font-medium text-sm text-gray-800 transition flex items-start gap-2.5 cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-jua text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span>${opt.text}</span>
+        `;
+        btn.onclick = () => submitQuizAnswer(opt.isCorrect, btn, shuffledOptions);
+        optionsContainer.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      // AI 차례일 경우 자동으로 퀴즈 풀이
+      if (player.isAI && !isPractice) {
+        setTimeout(() => {
+          const aiCorrect = Math.random() < 0.7;
+          const allBtns = Array.from(optionsContainer.querySelectorAll('.quiz-opt-btn'));
+          const targetIdx = shuffledOptions.findIndex(o => o.isCorrect === aiCorrect);
+          const pickIdx = targetIdx >= 0 ? targetIdx : 0;
+          submitQuizAnswer(shuffledOptions[pickIdx].isCorrect, allBtns[pickIdx], shuffledOptions);
+        }, 1200);
+      }
+    }
+
+    function submitQuizAnswer(isCorrect, clickedBtn, shuffledOptions) {
+      if (!activeQuizContext) return;
+      const { player, isPractice, quiz } = activeQuizContext;
+
+      const allBtns = Array.from(document.querySelectorAll('.quiz-opt-btn'));
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        b.classList.remove('hover:bg-emerald-50', 'hover:border-emerald-500');
+        if (shuffledOptions[idx].isCorrect) {
+          b.classList.add('border-emerald-600', 'bg-emerald-100', 'font-bold');
+        }
+      });
+
+      if (!isCorrect && clickedBtn) {
+        clickedBtn.classList.add('border-rose-500', 'bg-rose-100');
+      }
+
+      const feedbackBox = document.getElementById('quiz-feedback-box');
+      const feedbackTitle = document.getElementById('quiz-feedback-title');
+      const feedbackExp = document.getElementById('quiz-feedback-explanation');
+      const continueBtn = document.getElementById('quiz-continue-btn');
+
+      feedbackBox.classList.remove('hidden');
+      continueBtn.classList.remove('hidden');
+
+      if (isCorrect) {
+        playSound('ladder');
+        feedbackBox.className = 'rounded-2xl p-3.5 mb-4 border-2 border-emerald-500 bg-emerald-50 text-sm';
+        feedbackTitle.className = 'font-jua text-lg text-emerald-700 mb-1';
+        if (isPractice) {
+          feedbackTitle.textContent = '🎉 정답입니다! (+5pt 적립)';
+          if (players[currentTurnIndex]) players[currentTurnIndex].ecoPoints += 5;
+        } else {
+          feedbackTitle.textContent = '🎉 정답입니다! (+15pt & +2칸 전진!)';
+          player.ecoPoints += 15;
+          player.quizCorrect += 1;
+          player.hearts += 1;
+        }
+      } else {
+        playSound('snake');
+        feedbackBox.className = 'rounded-2xl p-3.5 mb-4 border-2 border-rose-400 bg-rose-50 text-sm';
+        feedbackTitle.className = 'font-jua text-lg text-rose-600 mb-1';
+        feedbackTitle.textContent = isPractice ? '😅 아쉽네요! 해설을 확인해보세요' : '😅 오답입니다! (-1칸 후퇴)';
+      }
+
+      feedbackExp.textContent = `💡 해설: ${quiz.exp}`;
+      activeQuizContext.lastAnswerCorrect = isCorrect;
+      updateTurnUI();
+
+      if (player.isAI && !isPractice) {
+        setTimeout(() => closeQuizModalAndContinue(), 1500);
+      }
+    }
+
+    function closeQuizModalAndContinue() {
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (!activeQuizContext) return;
+      const { player, rolledValue, isPractice, lastAnswerCorrect } = activeQuizContext;
+      activeQuizContext = null;
+
+      if (isPractice) {
+        updateTurnUI();
+        return;
+      }
+
+      if (lastAnswerCorrect) {
+        const nextPos = Math.min(100, player.position + 2);
+        addLog(`🌱 환경퀴즈 정답! ${player.label}: +15pt & ${player.position}번 ➔ ${nextPos}번 전진!`, 'text-emerald-700 font-bold');
+        player.position = nextPos;
+      } else {
+        const nextPos = Math.max(1, player.position - 1);
+        addLog(`🌱 환경퀴즈 오답... ${player.label}: ${player.position}번 ➔ ${nextPos}번 후퇴`, 'text-rose-600');
+        player.position = nextPos;
+      }
+
+      updateAllTokenPositions();
+      updateTurnUI();
+
+      if (player.position >= 100) {
+        handleVictory(player);
+      } else {
+        finishTurn(player, rolledValue);
+      }
+    }
+
+    function finishTurn(player, rolledValue) {
+      if (rolledValue === 6 && gameActive) {
+        addLog(`✨ 주사위 6 보너스! ${player.label}님이 한 번 더 굴립니다!`, 'text-amber-600 font-bold');
+        document.getElementById('dice-result-badge').textContent = '🎉 6 보너스! 한 번 더 굴리세요!';
+        isMoving = false;
+        updateTurnUI();
+        if (player.isAI) {
+          setTimeout(() => executeDiceRoll(), 900);
+        }
+        return;
+      }
+
+      currentTurnIndex = (currentTurnIndex + 1) % players.length;
+      isMoving = false;
+      updateAllTokenPositions();
+      updateTurnUI();
+
+      const nextPlayer = players[currentTurnIndex];
+      document.getElementById('dice-result-badge').textContent = `${nextPlayer.label} 차례입니다!`;
+
+      if (nextPlayer.isAI && gameActive) {
+        setTimeout(() => executeDiceRoll(), 950);
+      }
+    }
+
+    /* =========================================================================
+       11. 이벤트 팝업 & 우승·최고 환경왕 MVP 모달 & 타이머
+       ========================================================================= */
+    function showEventPopup(type, iconStr, titleStr, descStr, moveStr, callback) {
+      const popup = document.getElementById('event-popup');
+      const card = document.getElementById('event-popup-card');
+      const badge = document.getElementById('event-popup-badge');
+
+      if (type === 'ladder') {
+        card.className = 'bg-white border-4 border-pink-500 rounded-3xl p-5 max-w-sm w-full shadow-2xl text-center transform scale-100 transition-all';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-pink-100 text-pink-600';
+        badge.textContent = '🪜 에코 로맨스 상승! 사다리';
+      } else if (type === 'chance') {
+        card.className = 'bg-white border-4 border-amber-500 rounded-3xl p-5 max-w-sm w-full shadow-2xl text-center transform scale-100 transition-all';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-amber-100 text-amber-700';
+        badge.textContent = '🎁 황금 에코찬스 미션!';
+      } else {
+        card.className = 'bg-white border-4 border-indigo-500 rounded-3xl p-5 max-w-sm w-full shadow-2xl text-center transform scale-100 transition-all';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-indigo-100 text-indigo-600';
+        badge.textContent = '🐍 환경오염 위기! 미끄럼틀';
+      }
+
+      document.getElementById('event-popup-icon').textContent = iconStr;
+      document.getElementById('event-popup-title').textContent = titleStr;
+      document.getElementById('event-popup-desc').textContent = descStr;
+      document.getElementById('event-popup-move').textContent = moveStr;
+
+      popup.classList.remove('hidden');
+      setTimeout(() => {
+        popup.classList.add('hidden');
+        callback();
+      }, 1600);
+    }
+
+    function handleVictory(winner) {
+      gameActive = false;
+      isMoving = false;
+      stopTimer();
+      playSound('win');
+
+      addLog(`🏆 축하합니다! ${winner.label}님이 100번 해피엔딩에 도착했습니다!`, 'text-rose-600 font-bold text-sm');
+
+      // 최고 환경왕(MVP) 계산
+      let ecoMvp = players[0];
+      players.forEach(p => {
+        if (p.ecoPoints > ecoMvp.ecoPoints) ecoMvp = p;
+      });
+      const mvpTrees = Math.floor(ecoMvp.ecoPoints / 30);
+
+      document.getElementById('winner-avatar-box').innerHTML = renderActorPhotoHTML(winner.character, 'border-0');
+      document.getElementById('winner-title').textContent = `${winner.label} 해피엔딩 우승!`;
+      document.getElementById('winner-subtitle').textContent = winner.character.winQuote;
+      document.getElementById('eco-mvp-banner').textContent = `🌳 이삼정보고 최고 환경왕(MVP): ${ecoMvp.label} (에코 ${ecoMvp.ecoPoints}pt · 나무 ${mvpTrees}그루)`;
+
+      document.getElementById('winner-time').textContent = formatTime(elapsedSeconds);
+      document.getElementById('winner-eco').textContent = `${winner.ecoPoints}pt`;
+      document.getElementById('winner-trees').textContent = `${Math.floor(winner.ecoPoints / 30)}그루`;
+      document.getElementById('winner-hearts').textContent = `${winner.hearts}개`;
+
+      const winModal = document.getElementById('winner-modal');
+      winModal.classList.remove('hidden');
+      winModal.classList.add('flex');
+      burstConfetti();
+    }
+
+    function startTimer() {
+      stopTimer();
+      document.getElementById('timer-display').textContent = '00:00';
+      timerInterval = setInterval(() => {
+        if (!gameActive) return;
+        elapsedSeconds++;
+        document.getElementById('timer-display').textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showRulesModal() {
+      document.getElementById('rules-modal').classList.remove('hidden');
+      document.getElementById('rules-modal').classList.add('flex');
+    }
+
+    function closeRulesModal() {
+      document.getElementById('rules-modal').classList.add('hidden');
+      document.getElementById('rules-modal').classList.remove('flex');
+    }
+
+    function createCherryBlossoms() {
+      const container = document.getElementById('petals-container');
+      const icons = ['🌸', '🌿', '✿', '🍃'];
+      for (let i = 0; i < 18; i++) {
+        const petal = document.createElement('div');
+        petal.className = 'petal text-pink-400/75 select-none';
+        petal.textContent = icons[i % icons.length];
+        petal.style.left = `${Math.random() * 100}vw`;
+        petal.style.fontSize = `${12 + Math.random() * 11}px`;
+        petal.style.animationDuration = `${8 + Math.random() * 10}s`;
+        petal.style.animationDelay = `${Math.random() * 8}s`;
+        container.appendChild(petal);
+      }
+    }
+
+    function burstConfetti() {
+      const container = document.getElementById('petals-container');
+      const emojis = ['💖', '🌍', '🌳', '🌸', '🎉', '🌱'];
+      for (let i = 0; i < 30; i++) {
+        const item = document.createElement('div');
+        item.className = 'petal';
+        item.textContent = emojis[i % emojis.length];
+        item.style.left = `${Math.random() * 100}vw`;
+        item.style.fontSize = `${18 + Math.random() * 15}px`;
+        item.style.animationDuration = `${2.5 + Math.random() * 2.5}s`;
+        item.style.animationDelay = '0s';
+        container.appendChild(item);
+        setTimeout(() => item.remove(), 5000);
+      }
+    }
+
+    /* =========================================================================
+       12. 초기 페이지 로드 실행
+       ========================================================================= */
+    window.onload = function () {
+      loadSavedCustomPhotos();
+      updateHeaderAvatars();
+      createCherryBlossoms();
+      renderBoard();
+      buildPlayersFromSlots();
+      refreshActiveTokensDOM();
+      renderQuickPlayersBar();
+      openCharacterModal();
+    };
+  </script>
+</body>
+</html>
