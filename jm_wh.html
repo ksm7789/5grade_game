@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>픽셀리(PIXELY) 환경자원 말판게임</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+    :root {
+      --bg-sky-top: #4fc3f7;
+      --bg-sky-bot: #e1f5fe;
+      --bg-grass-top: #8bc34a;
+      --bg-grass-bot: #558b2f;
+      --border-dark: #263238;
+      --card-bg: rgba(255, 255, 255, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 48%, var(--bg-grass-top) 48%, var(--bg-grass-bot) 100%);
+      color: #212121;
+      position: relative;
+    }
+
+    /* 배경 픽셀 구름 & 자연 데코레이션 */
+    .bg-deco {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .cloud-1 { top: 4%; left: 6%; font-size: 3.5rem; opacity: 0.85; animation: floatCloud 18s infinite alternate ease-in-out; }
+    .cloud-2 { top: 8%; right: 10%; font-size: 4rem; opacity: 0.8; animation: floatCloud 22s infinite alternate-reverse ease-in-out; }
+    .sun-deco { top: 3%; right: 4%; font-size: 3.8rem; filter: drop-shadow(0 0 12px #fff176); }
+    .tree-deco-l { bottom: 2%; left: 2%; font-size: 4rem; opacity: 0.9; }
+    .tree-deco-r { bottom: 2%; right: 2%; font-size: 4rem; opacity: 0.9; }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(35px); }
+    }
+
+    h1, h2, h3, .jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* ================= 1. 시작 설정 화면 ================= */
+    #setup-screen {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .setup-container {
+      width: 100%;
+      max-width: 980px;
+      max-height: 95vh;
+      background: var(--card-bg);
+      border: 4px solid var(--border-dark);
+      border-radius: 24px;
+      box-shadow: 0 10px 0 var(--border-dark), 0 16px 30px rgba(0,0,0,0.25);
+      padding: 20px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .game-header-banner {
+      background: linear-gradient(135deg, #2ecc71 0%, #26a69a 50%, #29b6f6 100%);
+      border: 3px solid var(--border-dark);
+      border-radius: 18px;
+      padding: 14px 20px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 5px 0 var(--border-dark);
+      position: relative;
+    }
+
+    .game-header-banner h1 {
+      font-size: 2.1rem;
+      text-shadow: 2px 3px 0 #1b4f72;
+      letter-spacing: 1px;
+    }
+
+    .game-header-banner .sub-rule {
+      margin-top: 6px;
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #e8f5e9;
+      border: 2px solid #81c784;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .cnt-btn {
+      padding: 6px 18px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.05rem;
+      border: 3px solid var(--border-dark);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cnt-btn.active {
+      background: #ffd54f;
+      box-shadow: 0 3px 0 var(--border-dark);
+      transform: translateY(-2px);
+    }
+
+    .player-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .slot-box {
+      background: #f9fbe7;
+      border: 3px solid var(--border-dark);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+    }
+
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slot-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 1.2rem;
+    }
+
+    .ai-toggle-btn {
+      padding: 4px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border-dark);
+      font-weight: 900;
+      font-size: 0.82rem;
+      cursor: pointer;
+      background: #bbdefb;
+    }
+
+    .ai-toggle-btn.is-ai {
+      background: #ffcdd2;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .char-card {
+      background: #fff;
+      border: 2px solid #cfd8dc;
+      border-radius: 12px;
+      padding: 6px 2px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .char-card.selected {
+      border: 3px solid var(--border-dark);
+      background: #fff9c4;
+      box-shadow: 0 3px 0 var(--border-dark);
+      transform: translateY(-2px);
+    }
+
+    .char-card.disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .char-card svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+      margin: 0 auto 2px;
+    }
+
+    .char-card span {
+      font-family: 'Jua', sans-serif;
+      font-size: 0.82rem;
+    }
+
+    .skill-desc-box {
+      background: #fff;
+      border: 2px dashed #90a4ae;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .launch-btn {
+      background: linear-gradient(180deg, #66bb6a 0%, #43a047 100%);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.5rem;
+      padding: 12px;
+      border: 3px solid var(--border-dark);
+      border-radius: 16px;
+      box-shadow: 0 6px 0 var(--border-dark);
+      cursor: pointer;
+      text-shadow: 1px 2px 0 #1b5e20;
+    }
+
+    .launch-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--border-dark);
+    }
+
+    /* ================= 2. 메인 말판 화면 ================= */
+    #game-screen {
+      position: relative;
+      z-index: 2;
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 10px;
+      gap: 10px;
+      grid-template-columns: 1fr 330px;
+    }
+
+    .board-panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 4px solid var(--border-dark);
+      border-radius: 20px;
+      box-shadow: 0 6px 0 var(--border-dark);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 2px dashed #b0bec5;
+    }
+
+    .board-header h2 {
+      font-size: 1.25rem;
+      color: #1b5e20;
+    }
+
+    .tile-guide {
+      display: flex;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .guide-pill {
+      padding: 3px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--border-dark);
+      background: #fff;
+    }
+
+    /* 31칸 S자 말판 그리드 */
+    .board-map {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 7px;
+      height: 100%;
+    }
+
+    .map-tile {
+      border: 3px solid var(--border-dark);
+      border-radius: 14px;
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.14), 0 3px 0 rgba(0,0,0,0.15);
+      background: #fff;
+      overflow: visible;
+    }
+
+    .map-tile.empty-cell {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    /* 출발점 & 도착점 눈에 확 띄게 강조 */
+    .map-tile.t-start {
+      background: linear-gradient(135deg, #43a047 0%, #a5d6a7 55%, #e8f5e9 100%);
+      border: 4px solid #1b5e20;
+      box-shadow: 0 0 0 2px #81c784, inset 0 -4px 0 rgba(27, 94, 32, 0.35), 0 4px 8px rgba(27, 94, 32, 0.3);
+    }
+    .map-tile.t-start .tile-badge-num {
+      background: #1b5e20;
+      color: #fff;
+      padding: 2px 7px;
+    }
+    .map-tile.t-start .tile-title-text {
+      color: #1b5e20;
+      font-size: 0.95rem;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    .map-tile.t-goal {
+      background: linear-gradient(135deg, #ffca28 0%, #ffe082 55%, #fff8e1 100%);
+      border: 4px solid #e65100;
+      box-shadow: 0 0 12px rgba(255, 193, 7, 0.85), inset 0 -4px 0 rgba(230, 81, 0, 0.35);
+      animation: goalGlow 1.6s infinite alternate ease-in-out;
+    }
+    .map-tile.t-goal .tile-badge-num {
+      background: #e65100;
+      color: #fff;
+      padding: 2px 7px;
+    }
+    .map-tile.t-goal .tile-title-text {
+      color: #bf360c;
+      font-size: 0.98rem;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    @keyframes goalGlow {
+      from { box-shadow: 0 0 6px rgba(255, 179, 0, 0.6), inset 0 -4px 0 rgba(230, 81, 0, 0.35); }
+      to   { box-shadow: 0 0 18px rgba(255, 111, 0, 0.95), inset 0 -4px 0 rgba(230, 81, 0, 0.35); }
+    }
+
+    .map-tile.t-quiz  { background: linear-gradient(135deg, #b3e5fc, #e1f5fe); border-color: #0277bd; }
+    .map-tile.t-res   { background: linear-gradient(135deg, #c8e6c9, #f1f8e9); border-color: #388e3c; }
+    .map-tile.t-plant { background: linear-gradient(135deg, #fff9c4, #fffde7); border-color: #fbc02d; }
+    .map-tile.t-trap  { background: linear-gradient(135deg, #ffcdd2, #ffebee); border-color: #c62828; }
+
+    .tile-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tile-badge-num {
+      background: var(--border-dark);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.74rem;
+      padding: 1px 6px;
+      border-radius: 8px;
+    }
+
+    .tile-emoji {
+      font-size: 1.05rem;
+    }
+
+    .tile-title-text {
+      text-align: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.85rem;
+      line-height: 1.1;
+      color: #263238;
+    }
+
+    /* 보드 위 플레이어 말 */
+    .piece-holder {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      min-height: 48px;
+      z-index: 5;
+    }
+
+    .player-piece {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3.5px solid #263238;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .player-piece.my-turn {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 3px #ffd54f, 0 5px 12px rgba(0, 0, 0, 0.55);
+      z-index: 12;
+      animation: pieceHop 0.85s infinite alternate ease-in-out;
+    }
+
+    @keyframes pieceHop {
+      from { transform: scale(1.12) translateY(0); }
+      to   { transform: scale(1.18) translateY(-5px); }
+    }
+
+    .player-piece svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .piece-p-badge {
+      position: absolute;
+      bottom: -6px;
+      padding: 0 5px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 900;
+      border: 1.5px solid #fff;
+      line-height: 1.2;
+    }
+
+    /* 우측 상태 & 주사위 패널 */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .box-card {
+      background: var(--card-bg);
+      border: 3px solid var(--border-dark);
+      border-radius: 16px;
+      box-shadow: 0 4px 0 var(--border-dark);
+      padding: 10px 12px;
+    }
+
+    .panel-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-util-btns {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .fs-btn {
+      background: #37474f;
+      color: #fff;
+      border: 2px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .fs-btn.home-btn {
+      background: #ef6c00;
+      color: #fff;
+    }
+
+    .fs-btn.off {
+      background: #b0bec5;
+      color: #37474f;
+    }
+
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 2px solid #cfd8dc;
+      background: #fff;
+    }
+
+    .status-item.active {
+      border: 3px solid #ff9800;
+      background: #fff8e1;
+    }
+
+    .status-item svg {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .status-meta {
+      flex: 1;
+      font-size: 0.8rem;
+    }
+
+    .status-meta-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 900;
+    }
+
+    .status-meta-bot {
+      display: flex;
+      gap: 10px;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .dice-card {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .dice-cube {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto;
+      background: #fff;
+      border: 4px solid var(--border-dark);
+      border-radius: 14px;
+      box-shadow: 0 4px 0 var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 2rem;
+    }
+
+    .dice-cube.rolling {
+      animation: shakeDice 0.14s infinite linear;
+    }
+
+    @keyframes shakeDice {
+      0% { transform: rotate(-10deg) scale(1.06); }
+      50% { transform: rotate(10deg) scale(1.1); }
+      100% { transform: rotate(-10deg) scale(1.06); }
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .act-btn {
+      flex: 1;
+      padding: 9px 10px;
+      font-family: 'Jua', sans-serif;
+      font-size: 1.05rem;
+      border: 3px solid var(--border-dark);
+      border-radius: 12px;
+      box-shadow: 0 3px 0 var(--border-dark);
+      cursor: pointer;
+      background: #ffd54f;
+    }
+
+    .act-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: translateY(2px);
+    }
+
+    .act-btn.skill {
+      background: #81d4fa;
+      font-size: 0.9rem;
+    }
+
+    .log-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .log-feed {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      background: #eceff1;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border-left: 4px solid #2e7d32;
+      line-height: 1.3;
+    }
+
+    /* ================= 3. 모달 ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .dialog {
+      background: #fff;
+      border: 4px solid var(--border-dark);
+      border-radius: 22px;
+      box-shadow: 0 10px 0 var(--border-dark);
+      max-width: 500px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .ox-tag {
+      display: inline-block;
+      background: #0288d1;
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.95rem;
+    }
+
+    .ox-q-text {
+      font-size: 1.24rem;
+      font-weight: 900;
+      line-height: 1.45;
+      margin: 14px 0 20px;
+    }
+
+    .ox-choice-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .ox-choice {
+      width: 130px;
+      height: 90px;
+      font-family: 'Jua', sans-serif;
+      font-size: 3rem;
+      border: 4px solid var(--border-dark);
+      border-radius: 18px;
+      box-shadow: 0 6px 0 var(--border-dark);
+      cursor: pointer;
+    }
+
+    .ox-choice.o { background: #c8e6c9; color: #2e7d32; }
+    .ox-choice.x { background: #ffcdd2; color: #c62828; }
+
+    .ox-feedback {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 14px;
+      background: #f5f5f5;
+      border: 2px solid #b0bec5;
+    }
+
+    .final-ranks {
+      margin: 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border-dark);
+      font-weight: 900;
+    }
+
+    .rank-row.top1 {
+      background: #fff9c4;
+      border-color: #fbc02d;
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 픽셀리 자연 배경 데코레이션 -->
+  <div class="bg-deco cloud-1">☁️</div>
+  <div class="bg-deco cloud-2">☁️</div>
+  <div class="bg-deco sun-deco">☀️</div>
+  <div class="bg-deco tree-deco-l">🌲🌳</div>
+  <div class="bg-deco tree-deco-r">🌳🌲</div>
+
+  <!-- 1. 시작 화면 -->
+  <div id="setup-screen">
+    <div class="setup-container">
+      <div class="game-header-banner">
+        <h1>🌿 픽셀리(PIXELY) 환경자원 보드게임 🌿</h1>
+        <div class="sub-rule">🏁 먼저 30번 결승점에 도착하면 게임 종료! 그때까지 코인을 가장 많이 모은 사람이 우승!</div>
+      </div>
+
+      <div class="mode-bar">
+        <span class="jua" style="font-size:1.15rem;">참여 인원 설정:</span>
+        <button class="cnt-btn active" onclick="setPlayerCount(2)">2인 플레이</button>
+        <button class="cnt-btn" onclick="setPlayerCount(3)">3인 플레이</button>
+        <button class="cnt-btn" onclick="setPlayerCount(4)">4인 플레이</button>
+      </div>
+
+      <div class="player-slots-grid" id="slots-grid"></div>
+
+      <button class="launch-btn" onclick="startGame()">🎲 모험 출발하기!</button>
+    </div>
+  </div>
+
+  <!-- 2. 메인 말판 화면 -->
+  <div id="game-screen">
+    <div class="board-panel">
+      <div class="board-header">
+        <h2>🌍 픽셀리 에코 말판 (총 31칸: 0번 출발 ~ 30번 결승)</h2>
+        <div class="tile-guide">
+          <span class="guide-pill" style="background:#e1f5fe;">❓ 홀수칸: 환경 OX 퀴즈</span>
+          <span class="guide-pill" style="background:#f1f8e9;">🌱 짝수칸: 자원 채집</span>
+          <span class="guide-pill" style="background:#fffde7;">⚡ 발전소: 자원→코인</span>
+          <span class="guide-pill" style="background:#ffebee;">🏭 오염: 코인-2</span>
+        </div>
+      </div>
+      <div class="board-map" id="board-map"></div>
+    </div>
+
+    <div class="control-panel">
+      <div class="box-card panel-title-bar">
+        <span class="jua" style="font-size:1.05rem;">🏆 대원 현황</span>
+        <div class="top-util-btns">
+          <button class="fs-btn" id="bgm-toggle-btn" onclick="toggleBGM()">🎵 음악</button>
+          <button class="fs-btn" id="sfx-toggle-btn" onclick="toggleSFX()">🔊 효과음</button>
+          <button class="fs-btn" onclick="toggleFullScreen()">⛶</button>
+          <button class="fs-btn home-btn" onclick="returnToHome()">🏠 처음화면</button>
+        </div>
+      </div>
+
+      <div class="box-card status-list" id="status-list"></div>
+
+      <div class="box-card dice-card">
+        <div class="jua" id="turn-label" style="font-size:1.15rem;">잠뜰의 차례!</div>
+        <div class="dice-cube" id="dice-cube">🎲</div>
+        <div class="action-btns">
+          <button class="act-btn" id="roll-btn" onclick="rollDice()">주사위 굴리기</button>
+          <button class="act-btn skill" id="skill-btn" onclick="useSleepgroundSkill()" style="display:none;">자원2→코인3</button>
+        </div>
+      </div>
+
+      <div class="box-card log-panel">
+        <span class="jua" style="font-size:0.98rem;">📜 실시간 탐험 로그</span>
+        <div class="log-feed" id="log-feed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 홀수 칸 환경 OX 퀴즈 모달 -->
+  <div class="overlay" id="quiz-overlay">
+    <div class="dialog">
+      <div class="ox-tag" id="quiz-header-tag">❓ 홀수 칸 환경자원 OX 퀴즈!</div>
+      <div class="ox-q-text" id="quiz-q-text">문제 내용</div>
+      <div class="ox-choice-row" id="ox-choice-row">
+        <button class="ox-choice o" onclick="answerQuiz(true)">O</button>
+        <button class="ox-choice x" onclick="answerQuiz(false)">X</button>
+      </div>
+      <div class="ox-feedback" id="ox-feedback">
+        <h3 id="ox-fb-title" style="font-size:1.3rem; margin-bottom:6px;"></h3>
+        <p id="ox-fb-desc" style="font-size:0.92rem; line-height:1.45;"></p>
+        <button class="act-btn" style="margin-top:12px; width:100%;" onclick="closeQuiz()">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 라더 고유 능력(눈금 ±1 조절) 모달 -->
+  <div class="overlay" id="rader-overlay">
+    <div class="dialog">
+      <div class="ox-tag" style="background:#e53935;">🦈 라더 고유 능력: 질주 본능</div>
+      <p style="font-size:1.1rem; font-weight:700; margin:12px 0;">
+        주사위 눈금 <span id="rader-num" style="color:#e53935; font-size:1.45rem;"></span>이 나왔습니다!<br/>
+        이동할 칸 수를 ±1 조절할까요?
+      </p>
+      <div class="action-btns" style="margin-top:14px;">
+        <button class="act-btn" onclick="applyRader(-1)">-1 칸</button>
+        <button class="act-btn" style="background:#66bb6a; color:#fff;" onclick="applyRader(0)">그대로</button>
+        <button class="act-btn" onclick="applyRader(1)">+1 칸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 최종 우승 결과 모달 -->
+  <div class="overlay" id="end-overlay">
+    <div class="dialog">
+      <h2 style="font-size:1.85rem; color:#f57f17;">🎉 게임 종료! 최종 우승 발표 🎉</h2>
+      <p id="end-reason" style="font-size:0.95rem; margin-top:6px; color:#555;"></p>
+      <div class="final-ranks" id="final-ranks"></div>
+      <button class="launch-btn" style="width:100%; font-size:1.25rem;" onclick="returnToHome(true)">🏠 처음화면으로 돌아가기</button>
+    </div>
+  </div>
+
+  <script>
+    /* ================= 8비트 오디오 엔진 (BGM & 포인트/효과음 + ON/OFF) ================= */
+    let audioCtx = null;
+    let bgmEnabled = true;
+    let sfxEnabled = true;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, duration, type = 'triangle', volume = 0.12, delay = 0) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    const BGM_NOTES = [
+      523.25, 659.25, 783.99, 659.25,  587.33, 698.46, 880.00, 698.46,
+      523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 493.88,
+      523.25, 659.25, 783.99, 659.25,  698.46, 880.00, 1046.50, 880.00,
+      783.99, 659.25, 587.33, 659.25,  523.25, 0,      523.25, 0
+    ];
+
+    function startBGM() {
+      ensureAudio();
+      stopBGM();
+      if (!bgmEnabled) return;
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled) return;
+        const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+        if (freq > 0) {
+          playTone(freq, 0.22, 'triangle', 0.055, 0);
+        }
+        bgmStep++;
+      }, 260);
+    }
+
+    function stopBGM() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function toggleBGM() {
+      ensureAudio();
+      bgmEnabled = !bgmEnabled;
+      const btn = document.getElementById('bgm-toggle-btn');
+      if (bgmEnabled) {
+        btn.textContent = '🎵 음악';
+        btn.classList.remove('off');
+        startBGM();
+      } else {
+        btn.textContent = '🔇 음악';
+        btn.classList.add('off');
+        stopBGM();
+      }
+    }
+
+    function toggleSFX() {
+      ensureAudio();
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById('sfx-toggle-btn');
+      if (sfxEnabled) {
+        btn.textContent = '🔊 효과음';
+        btn.classList.remove('off');
+        playSFX('coin');
+      } else {
+        btn.textContent = '🔈 효과음';
+        btn.classList.add('off');
+      }
+    }
+
+    function playSFX(kind) {
+      if (!sfxEnabled) return;
+      ensureAudio();
+
+      if (kind === 'coin') {
+        playTone(987.77, 0.09, 'square', 0.13, 0);
+        playTone(1318.51, 0.26, 'square', 0.14, 0.08);
+      } else if (kind === 'resource') {
+        playTone(587.33, 0.09, 'triangle', 0.16, 0);
+        playTone(880.00, 0.18, 'triangle', 0.16, 0.08);
+      } else if (kind === 'step') {
+        playTone(392.00, 0.07, 'sine', 0.12, 0);
+      } else if (kind === 'dice') {
+        playTone(300 + Math.random() * 250, 0.05, 'square', 0.07, 0);
+      } else if (kind === 'correct') {
+        playTone(523.25, 0.1, 'triangle', 0.16, 0);
+        playTone(659.25, 0.1, 'triangle', 0.16, 0.1);
+        playTone(783.99, 0.1, 'triangle', 0.16, 0.2);
+        playTone(1046.50, 0.28, 'square', 0.14, 0.3);
+      } else if (kind === 'wrong' || kind === 'trap') {
+        playTone(246.94, 0.16, 'sawtooth', 0.11, 0);
+        playTone(185.00, 0.28, 'sawtooth', 0.11, 0.15);
+      } else if (kind === 'win') {
+        playTone(523.25, 0.12, 'square', 0.14, 0);
+        playTone(659.25, 0.12, 'square', 0.14, 0.13);
+        playTone(783.99, 0.12, 'square', 0.14, 0.26);
+        playTone(1046.50, 0.35, 'square', 0.16, 0.39);
+        playTone(783.99, 0.12, 'square', 0.14, 0.76);
+        playTone(1046.50, 0.45, 'square', 0.17, 0.90);
+      }
+    }
+
+    /* ================= 픽셀리 멤버 6인 데이터 & 디테일 도트 아바타 ================= */
+    const MEMBERS = [
+      {
+        id: 'sleepground',
+        name: '잠뜰',
+        color: '#0288d1',
+        skillTitle: '전략가 (자원2 → 코인3)',
+        skillInfo: '내 턴에 환경자원 2개를 소모해 즉시 코인 3개로 교환 가능',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="6" y="1" width="4" height="1" fill="#fdd835"/>
+          <rect x="5" y="2" width="6" height="2" fill="#fdd835"/>
+          <rect x="3" y="4" width="10" height="8" fill="#4fc3f7"/>
+          <rect x="2" y="6" width="12" height="5" fill="#29b6f6"/>
+          <rect x="4" y="10" width="8" height="3" fill="#e1f5fe"/>
+          <rect x="5" y="7" width="1" height="2" fill="#263238"/>
+          <rect x="10" y="7" width="1" height="2" fill="#263238"/>
+          <rect x="4" y="9" width="1" height="1" fill="#f48fb1"/>
+          <rect x="11" y="9" width="1" height="1" fill="#f48fb1"/>
+        </svg>`
+      },
+      {
+        id: 'heptagram',
+        name: '각별',
+        color: '#fbc02d',
+        skillTitle: '효율 공학 (채집 코인+1)',
+        skillInfo: '짝수 칸에서 환경자원 채집 시 보너스 코인 +1 추가 획득',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="7" y="1" width="2" height="14" fill="#fdd835"/>
+          <rect x="2" y="5" width="12" height="4" fill="#fdd835"/>
+          <rect x="4" y="3" width="8" height="9" fill="#ffee58"/>
+          <rect x="3" y="11" width="3" height="3" fill="#fbc02d"/>
+          <rect x="10" y="11" width="3" height="3" fill="#fbc02d"/>
+          <rect x="5" y="7" width="2" height="1" fill="#263238"/>
+          <rect x="9" y="7" width="2" height="1" fill="#263238"/>
+          <rect x="7" y="9" width="2" height="1" fill="#8d6e63"/>
+        </svg>`
+      },
+      {
+        id: 'suhyen',
+        name: '수현',
+        color: '#8e24aa',
+        skillTitle: '생태 박사 (퀴즈 코인+2)',
+        skillInfo: '홀수 칸 환경 OX 퀴즈 정답 시 보너스 코인 +2 추가 획득',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="1" width="2" height="5" fill="#9c27b0"/>
+          <rect x="10" y="1" width="2" height="5" fill="#9c27b0"/>
+          <rect x="5" y="2" width="1" height="3" fill="#f8bbd0"/>
+          <rect x="10" y="2" width="1" height="3" fill="#f8bbd0"/>
+          <rect x="3" y="5" width="10" height="9" fill="#ba68c8"/>
+          <rect x="5" y="8" width="1" height="2" fill="#263238"/>
+          <rect x="10" y="8" width="1" height="2" fill="#263238"/>
+          <rect x="7" y="10" width="2" height="1" fill="#f48fb1"/>
+        </svg>`
+      },
+      {
+        id: 'rader',
+        name: '라더',
+        color: '#e53935',
+        skillTitle: '질주 본능 (눈금 ±1)',
+        skillInfo: '주사위를 굴린 후 이동할 칸 수를 +1 또는 -1 조절 가능',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="6" y="1" width="4" height="2" fill="#d32f2f"/>
+          <rect x="3" y="3" width="10" height="10" fill="#ef5350"/>
+          <rect x="4" y="9" width="8" height="4" fill="#ffcdd2"/>
+          <rect x="5" y="6" width="1" height="2" fill="#263238"/>
+          <rect x="10" y="6" width="1" height="2" fill="#263238"/>
+          <rect x="5" y="10" width="1" height="1" fill="#fff"/>
+          <rect x="7" y="10" width="2" height="1" fill="#fff"/>
+          <rect x="10" y="10" width="1" height="1" fill="#fff"/>
+        </svg>`
+      },
+      {
+        id: 'dino',
+        name: '공룡',
+        color: '#43a047',
+        skillTitle: '행운의 장난 (오답 50% 구제)',
+        skillInfo: '홀수 칸 OX 퀴즈를 틀려도 50% 확률로 정답 처리!',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="6" y="1" width="4" height="2" fill="#2e7d32"/>
+          <rect x="3" y="3" width="10" height="10" fill="#66bb6a"/>
+          <rect x="5" y="6" width="2" height="2" fill="#263238"/>
+          <rect x="9" y="6" width="2" height="2" fill="#263238"/>
+          <rect x="4" y="10" width="8" height="3" fill="#c8e6c9"/>
+          <rect x="6" y="11" width="4" height="1" fill="#2e7d32"/>
+        </svg>`
+      },
+      {
+        id: 'duckgae',
+        name: '덕개',
+        color: '#fb8c00',
+        skillTitle: '위기 감지 (오염 칸 면역)',
+        skillInfo: '짝수 칸의 환경오염(코인 감소) 함정 효과를 완벽 면역',
+        svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="4" width="2" height="6" fill="#ef6c00"/>
+          <rect x="12" y="4" width="2" height="6" fill="#ef6c00"/>
+          <rect x="4" y="3" width="8" height="10" fill="#ffa726"/>
+          <rect x="5" y="7" width="1" height="2" fill="#263238"/>
+          <rect x="10" y="7" width="1" height="2" fill="#263238"/>
+          <rect x="7" y="9" width="2" height="2" fill="#4e342e"/>
+        </svg>`
+      }
+    ];
+
+    /* ================= 초등학교 6학년 눈높이 환경자원 OX 퀴즈 25문제 ================= */
+    const ECO_QUIZZES = [
+      { q: "페트병을 분리배출할 때는 겉에 붙은 비닐 라벨을 떼고 찌그러뜨려서 버려야 한다.", a: true, desc: "라벨을 떼고 내용물을 비운 뒤 찌그러뜨려 배출해야 재활용이 잘 됩니다." },
+      { q: "깨진 유리컵이나 거울은 재활용이 잘 되므로 일반 유리병 수거함에 함께 넣는다.", a: false, desc: "깨진 유리는 재활용이 안 되므로 신문지 등에 잘 싸서 종량제 봉투에 버려야 합니다." },
+      { q: "양치질을 할 때 물을 계속 틀어놓는 것보다 양치컵을 사용하면 물을 많이 아낄 수 있다.", a: true, desc: "양치컵을 사용하면 한 번 양치할 때마다 약 5리터 이상의 물을 절약할 수 있습니다." },
+      { q: "사용하지 않는 가전제품의 플러그를 뽑아두면 대기전력을 줄여 에너지를 절약할 수 있다.", a: true, desc: "전원을 꺼두어도 플러그가 꽂혀 있으면 대기전력이 소모되므로 뽑아두는 것이 좋습니다." },
+      { q: "치킨을 먹고 남은 닭 뼈나 생선 가시는 동물이 먹을 수 있으므로 음식물 쓰레기로 버린다.", a: false, desc: "딱딱한 뼈나 껍데기는 사료로 만들 수 없어 일반 쓰레기(종량제 봉투)로 버려야 합니다." },
+      { q: "햇빛을 이용해 전기를 만드는 태양광 발전은 환경오염 물질이 거의 나오지 않는 친환경 에너지다.", a: true, desc: "태양광, 풍력, 수력 등은 고갈되지 않고 온실가스를 거의 배출하지 않는 신재생에너지입니다." },
+      { q: "우유팩(종이팩)은 일반 폐지(신문지, 공책)와 섞어서 함께 버려야 재활용이 잘 된다.", a: false, desc: "우유팩은 안쪽에 비닐 코팅이 되어 있어 일반 종이와 따로 모아 종이팩 수거함에 버려야 합니다." },
+      { q: "나무를 많이 심고 숲을 가꾸면 공기 중의 이산화탄소를 흡수해 지구온난화를 막는 데 도움이 된다.", a: true, desc: "나무는 광합성을 통해 이산화탄소를 흡수하고 깨끗한 산소를 내뿜어 지구의 허파 역할을 합니다." },
+      { q: "일회용 플라스틱 컵 대신 개인 텀블러나 머그컵을 사용하면 쓰레기와 온실가스를 줄일 수 있다.", a: true, desc: "다회용기를 꾸준히 사용하면 플라스틱 쓰레기와 생산 과정의 탄소 배출을 줄일 수 있습니다." },
+      { q: "여름철 실내 에어컨 온도를 무조건 18도 이하로 낮게 설정하는 것이 에너지 절약에 좋다.", a: false, desc: "여름철 적정 실내 온도(약 26도)를 유지해야 전력 낭비와 지구온난화를 막을 수 있습니다." },
+      { q: "가까운 거리는 자동차를 타는 대신 걷거나 자전거를 이용하면 대기오염을 줄일 수 있다.", a: true, desc: "자동차 배기가스를 줄이면 미세먼지와 이산화탄소 배출이 크게 줄어듭니다." },
+      { q: "음식이 묻어 있는 스티로폼 컵라면 용기는 씻지 않고 그대로 플라스틱 수거함에 버린다.", a: false, desc: "이물질이 묻은 스티로폼은 재활용이 어려우므로 깨끗이 씻어서 버리거나 일반 쓰레기로 버려야 합니다." },
+      { q: "종이타월이나 휴지를 아껴 쓰면 종이의 원료가 되는 나무를 보호할 수 있다.", a: true, desc: "손수건을 사용하면 일회용 종이타월 사용량을 줄여 많은 나무를 지킬 수 있습니다." },
+      { q: "바다에 버려진 플라스틱 쓰레기는 시간이 지나도 썩지 않고 미세플라스틱이 되어 바다 생물을 위협한다.", a: true, desc: "플라스틱은 분해되는 데 수백 년이 걸리며 해양 생태계를 크게 해칩니다." },
+      { q: "다 쓴 건전지는 일반 쓰레기봉투에 그냥 넣어서 버려도 환경에 아무 문제가 없다.", a: false, desc: "폐건전지에는 중금속이 들어 있어 반드시 전용 수거함에 분리배출해야 합니다." },
+      { q: "먹을 만큼만 음식을 덜어 먹어 음식물 쓰레기를 줄이는 것도 환경을 지키는 실천이다.", a: true, desc: "음식물 쓰레기를 처리하는 과정에서도 많은 에너지와 온실가스가 발생합니다." },
+      { q: "바람의 힘으로 날개를 돌려 전기를 생산하는 풍력 발전은 화석연료를 태우지 않는다.", a: true, desc: "풍력 발전은 석탄이나 석유를 태우지 않아 미세먼지와 온실가스를 만들지 않습니다." },
+      { q: "택배 상자를 버릴 때는 상자에 붙은 테이프와 운송장 스티커를 떼어내고 접어서 버려야 한다.", a: true, desc: "비닐 테이프와 스티커를 제거해야 종이 상자가 깨끗하게 재활용됩니다." },
+      { q: "석탄과 석유 같은 화석연료는 땅속에 무한히 들어 있어서 아무리 써도 사라지지 않는다.", a: false, desc: "석탄과 석유는 매장량이 한정되어 있어 언젠가 고갈되며 태울 때 온실가스가 나옵니다." },
+      { q: "장바구니를 가지고 다니며 비닐봉지 사용을 줄이면 토양과 바다 오염을 예방할 수 있다.", a: true, desc: "일회용 비닐봉지 대신 장바구니를 쓰면 플라스틱 폐기물을 크게 줄일 수 있습니다." },
+      { q: "빈 병(소주병, 음료수병 등)은 깨끗이 씻어 마트에 가져가면 빈용기 보증금을 돌려받을 수 있다.", a: true, desc: "빈병 보증금 제도를 이용하면 유리병을 다시 세척해 재사용할 수 있습니다." },
+      { q: "지구의 평균 기온이 점점 높아지는 지구온난화가 심해지면 북극의 빙하가 녹고 이상기후가 늘어난다.", a: true, desc: "지구온난화로 해수면이 상승하고 폭염, 홍수 같은 이상기후가 자주 발생합니다." },
+      { q: "물티슈는 종이로 만들어졌기 때문에 변기에 버려도 물에 잘 녹아 환경에 좋다.", a: false, desc: "물티슈는 플라스틱 섬유(폴리에스테르)가 섞여 있어 물에 녹지 않으므로 일반 쓰레기로 버려야 합니다." },
+      { q: "알루미늄 캔은 발로 밟아 찌그러뜨린 뒤 캔류 수거함에 버리면 재활용하기 쉽다.", a: true, desc: "캔은 부피를 줄여 배출하면 수거와 재활용 과정이 훨씬 효율적입니다." },
+      { q: "오래되어 고장 난 스마트폰이나 소형 가전제품은 동네 주민센터 등의 폐가전 수거함에 배출하면 귀중한 자원을 회수할 수 있다.", a: true, desc: "폐가전제품 속에는 금, 구리 같은 유용한 금속 자원이 들어 있어 재활용 가치가 높습니다." }
+    ];
+
+    /* ================= 게임 상태 ================= */
+    let playerCount = 2;
+    let slotSettings = [
+      { charIdx: 0, isAI: false },
+      { charIdx: 1, isAI: true },
+      { charIdx: 2, isAI: true },
+      { charIdx: 3, isAI: true }
+    ];
+
+    let players = [];
+    let turnIdx = 0;
+    let locked = false;
+    let usedQuizzes = [];
+    let activeQuiz = null;
+    let raderTempRoll = 0;
+    let activeTimers = [];
+
+    function registerTimer(id) {
+      activeTimers.push(id);
+      return id;
+    }
+
+    function clearAllGameTimers() {
+      activeTimers.forEach(id => {
+        clearInterval(id);
+        clearTimeout(id);
+      });
+      activeTimers = [];
+    }
+
+    /* ================= 1. 시작 화면 로직 & 처음화면 돌아가기 ================= */
+    function setPlayerCount(n) {
+      playerCount = n;
+      document.querySelectorAll('.cnt-btn').forEach((b, i) => {
+        b.classList.toggle('active', i + 2 === n);
+      });
+      renderSetupSlots();
+    }
+
+    function renderSetupSlots() {
+      const grid = document.getElementById('slots-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < playerCount; i++) {
+        const st = slotSettings[i];
+        const m = MEMBERS[st.charIdx];
+
+        const box = document.createElement('div');
+        box.className = 'slot-box';
+
+        let charsHTML = '';
+        MEMBERS.forEach((mem, idx) => {
+          const taken = slotSettings.slice(0, playerCount).some((s, sIdx) => sIdx !== i && s.charIdx === idx);
+          const sel = st.charIdx === idx;
+          charsHTML += `
+            <div class="char-card ${sel ? 'selected' : ''} ${taken ? 'disabled' : ''}" onclick="pickChar(${i}, ${idx})">
+              ${mem.svg}
+              <span>${mem.name}</span>
+            </div>
+          `;
+        });
+
+        box.innerHTML = `
+          <div class="slot-top">
+            <span class="slot-title" style="color:${m.color};">P${i + 1}. ${m.name}</span>
+            <button class="ai-toggle-btn ${st.isAI ? 'is-ai' : ''}" onclick="toggleAI(${i})">
+              ${st.isAI ? '🤖 컴퓨터(AI)' : '👤 플레이어'}
+            </button>
+          </div>
+          <div class="char-grid">${charsHTML}</div>
+          <div class="skill-desc-box"><strong>✨ ${m.skillTitle}:</strong>&nbsp;${m.skillInfo}</div>
+        `;
+        grid.appendChild(box);
+      }
+    }
+
+    function pickChar(slotIdx, charIdx) {
+      slotSettings[slotIdx].charIdx = charIdx;
+      renderSetupSlots();
+    }
+
+    function toggleAI(slotIdx) {
+      if (slotIdx === 0) return;
+      slotSettings[slotIdx].isAI = !slotSettings[slotIdx].isAI;
+      renderSetupSlots();
+    }
+
+    function returnToHome(skipConfirm = false) {
+      if (!skipConfirm) {
+        const ok = confirm('진행 중인 게임을 종료하고 처음화면으로 돌아갈까요?');
+        if (!ok) return;
+      }
+
+      stopBGM();
+      clearAllGameTimers();
+      locked = false;
+      turnIdx = 0;
+      usedQuizzes = [];
+
+      document.getElementById('quiz-overlay').style.display = 'none';
+      document.getElementById('rader-overlay').style.display = 'none';
+      document.getElementById('end-overlay').style.display = 'none';
+      document.getElementById('log-feed').innerHTML = '';
+      document.getElementById('dice-cube').textContent = '🎲';
+
+      document.getElementById('game-screen').style.display = 'none';
+      document.getElementById('setup-screen').style.display = 'flex';
+      renderSetupSlots();
+    }
+
+    /* ================= 2. 31칸 (0~30) S자 말판 구성 ================= */
+    const TILES = [];
+    const EVEN_POOL = [
+      { cls: 't-res',   icon: '🌲', title: '숲 자원 +1', act: 'res' },
+      { cls: 't-res',   icon: '💧', title: '물 자원 +1', act: 'res' },
+      { cls: 't-res',   icon: '☀️', title: '태양광 +1',  act: 'res' },
+      { cls: 't-plant', icon: '⚡', title: '발전소 환전', act: 'plant' },
+      { cls: 't-trap',  icon: '🏭', title: '오염 -2코인', act: 'trap' }
+    ];
+
+    function buildTiles() {
+      TILES.length = 0;
+      for (let i = 0; i <= 30; i++) {
+        if (i === 0) {
+          TILES.push({ num: 0, badge: 'START 0', cls: 't-start', icon: '🚩', title: '출발지!', act: 'start' });
+        } else if (i === 30) {
+          TILES.push({ num: 30, badge: 'GOAL 30', cls: 't-goal', icon: '👑', title: '도착점!', act: 'goal' });
+        } else if (i % 2 === 1) {
+          TILES.push({ num: i, badge: `${i}`, cls: 't-quiz', icon: '❓', title: 'OX 퀴즈', act: 'quiz' });
+        } else {
+          const item = EVEN_POOL[(i / 2) % EVEN_POOL.length];
+          TILES.push({ num: i, badge: `${i}`, ...item });
+        }
+      }
+    }
+
+    function drawBoard() {
+      const map = document.getElementById('board-map');
+      map.innerHTML = '';
+
+      const coords = [
+        [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],
+        [1,6],[1,5],[1,4],[1,3],[1,2],[1,1],
+        [2,1],[2,2],[2,3],[2,4],[2,5],[2,6],
+        [3,6],[3,5],[3,4],[3,3],[3,2],[3,1],
+        [4,1],[4,2],[4,3],[4,4],[4,5],[4,6]
+      ];
+
+      const cells = new Array(35).fill(null);
+      coords.forEach(([r, c], idx) => {
+        cells[r * 7 + c] = TILES[idx];
+      });
+
+      cells.forEach((tile) => {
+        const div = document.createElement('div');
+        if (!tile) {
+          div.className = 'map-tile empty-cell';
+        } else {
+          div.className = `map-tile ${tile.cls}`;
+          div.innerHTML = `
+            <div class="tile-top-row">
+              <span class="tile-badge-num">${tile.badge}</span>
+              <span class="tile-emoji">${tile.icon}</span>
+            </div>
+            <div class="tile-title-text">${tile.title}</div>
+            <div class="piece-holder" id="holder-${tile.num}"></div>
+          `;
+        }
+        map.appendChild(div);
+      });
+
+      drawPieces();
+    }
+
+    function drawPieces() {
+      for (let i = 0; i <= 30; i++) {
+        const h = document.getElementById(`holder-${i}`);
+        if (h) h.innerHTML = '';
+      }
+
+      players.forEach((p, idx) => {
+        const h = document.getElementById(`holder-${p.pos}`);
+        if (!h) return;
+        const piece = document.createElement('div');
+        piece.className = `player-piece ${idx === turnIdx ? 'my-turn' : ''}`;
+        piece.style.borderColor = p.mem.color;
+        piece.innerHTML = `
+          ${p.mem.svg}
+          <span class="piece-p-badge" style="background:${p.mem.color};">P${idx + 1}</span>
+        `;
+        h.appendChild(piece);
+      });
+    }
+
+    /* ================= 3. 게임 시작 & 상태 갱신 ================= */
+    function startGame() {
+      ensureAudio();
+      startBGM();
+      playSFX('coin');
+
+      clearAllGameTimers();
+      turnIdx = 0;
+      locked = false;
+      usedQuizzes = [];
+
+      buildTiles();
+      players = slotSettings.slice(0, playerCount).map((st, idx) => ({
+        idx,
+        mem: MEMBERS[st.charIdx],
+        isAI: st.isAI,
+        pos: 0,
+        coins: 5,
+        res: 1
+      }));
+
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('game-screen').style.display = 'grid';
+
+      drawBoard();
+      refreshUI();
+      pushLog('🌱 모험 시작! 먼저 30번 결승점에 도착하면 끝나고, 코인이 가장 많은 대원이 우승합니다!');
+      runAIIfNeeded();
+    }
+
+    function refreshUI() {
+      const list = document.getElementById('status-list');
+      list.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = `status-item ${idx === turnIdx ? 'active' : ''}`;
+        row.innerHTML = `
+          ${p.mem.svg}
+          <div class="status-meta">
+            <div class="status-meta-top">
+              <span style="color:${p.mem.color};">P${idx + 1}. ${p.mem.name} ${p.isAI ? '(AI)' : ''}</span>
+              <span>📍 ${p.pos} / 30칸</span>
+            </div>
+            <div class="status-meta-bot">
+              <span>🪙 코인: <strong>${p.coins}</strong></span>
+              <span>🌿 자원: <strong>${p.res}</strong></span>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      const cur = players[turnIdx];
+      const lbl = document.getElementById('turn-label');
+      lbl.textContent = `P${turnIdx + 1}. ${cur.mem.name}의 차례!`;
+      lbl.style.color = cur.mem.color;
+
+      const rollBtn = document.getElementById('roll-btn');
+      const skillBtn = document.getElementById('skill-btn');
+
+      rollBtn.disabled = locked || cur.isAI;
+
+      if (cur.mem.id === 'sleepground' && !cur.isAI && !locked) {
+        skillBtn.style.display = 'inline-block';
+        skillBtn.disabled = cur.res < 2;
+      } else {
+        skillBtn.style.display = 'none';
+      }
+
+      drawPieces();
+    }
+
+    function pushLog(txt) {
+      const feed = document.getElementById('log-feed');
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.textContent = txt;
+      feed.prepend(div);
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /* ================= 4. 주사위 & 이동 ================= */
+    function useSleepgroundSkill() {
+      const cur = players[turnIdx];
+      if (cur.mem.id === 'sleepground' && cur.res >= 2) {
+        cur.res -= 2;
+        cur.coins += 3;
+        playSFX('coin');
+        pushLog(`🐳 [잠뜰 전략가] 환경자원 2개를 코인 3개로 교환했습니다!`);
+        refreshUI();
+      }
+    }
+
+    function rollDice() {
+      if (locked) return;
+      locked = true;
+      refreshUI();
+
+      const cur = players[turnIdx];
+      if (cur.isAI && cur.mem.id === 'sleepground' && cur.res >= 2) {
+        cur.res -= 2;
+        cur.coins += 3;
+        playSFX('coin');
+        pushLog(`🐳 [잠뜰 AI] 전략가 능력으로 자원 2개를 코인 3개로 교환했습니다!`);
+      }
+
+      const cube = document.getElementById('dice-cube');
+      cube.classList.add('rolling');
+
+      let ticks = 0;
+      const timer = registerTimer(setInterval(() => {
+        cube.textContent = Math.floor(Math.random() * 6) + 1;
+        playSFX('dice');
+        ticks++;
+        if (ticks >= 10) {
+          clearInterval(timer);
+          cube.classList.remove('rolling');
+          const num = Math.floor(Math.random() * 6) + 1;
+          cube.textContent = num;
+          handleRolledNumber(num);
+        }
+      }, 60));
+    }
+
+    function handleRolledNumber(num) {
+      const cur = players[turnIdx];
+      pushLog(`🎲 ${cur.mem.name}님이 주사위 [${num}]을(를) 굴렸습니다.`);
+
+      if (cur.mem.id === 'rader') {
+        if (cur.isAI) {
+          let best = 0;
+          for (const d of [1, 0, -1]) {
+            const dest = Math.min(30, Math.max(0, cur.pos + num + d));
+            if (dest === 30 || dest % 2 === 1) { best = d; break; }
+          }
+          if (best !== 0) {
+            pushLog(`🦈 [라더 AI] 질주 본능으로 눈금을 ${best > 0 ? '+1' : '-1'} 조절했습니다!`);
+          }
+          stepMove(num + best);
+        } else {
+          raderTempRoll = num;
+          document.getElementById('rader-num').textContent = num;
+          document.getElementById('rader-overlay').style.display = 'flex';
+        }
+        return;
+      }
+
+      stepMove(num);
+    }
+
+    function applyRader(delta) {
+      document.getElementById('rader-overlay').style.display = 'none';
+      if (delta !== 0) {
+        pushLog(`🦈 [라더] 질주 본능으로 이동 칸 수를 ${delta > 0 ? '+1' : '-1'} 조절했습니다!`);
+      }
+      stepMove(raderTempRoll + delta);
+    }
+
+    function stepMove(steps) {
+      const cur = players[turnIdx];
+      const total = Math.max(1, steps);
+      let cnt = 0;
+
+      const t = registerTimer(setInterval(() => {
+        cur.pos = Math.min(30, cur.pos + 1);
+        cnt++;
+        playSFX('step');
+        drawPieces();
+        refreshUI();
+
+        if (cnt >= total || cur.pos >= 30) {
+          clearInterval(t);
+          registerTimer(setTimeout(() => checkLandingTile(cur.pos), 240));
+        }
+      }, 210));
+    }
+
+    /* ================= 5. 도착 칸 판정 ================= */
+    function checkLandingTile(pos) {
+      const cur = players[turnIdx];
+      const tile = TILES[pos];
+
+      if (pos >= 30) {
+        cur.coins += 3;
+        playSFX('coin');
+        pushLog(`👑 ${cur.mem.name}님이 30번 결승점에 가장 먼저 도착했습니다! (도착 보너스 코인 +3)`);
+        finishGame(cur.mem.name);
+        return;
+      }
+
+      if (tile.act === 'quiz') {
+        openQuiz();
+        return;
+      }
+
+      if (tile.act === 'res') {
+        cur.res += 1;
+        let extra = '';
+        if (cur.mem.id === 'heptagram') {
+          cur.coins += 1;
+          extra = ' + [각별 효율 공학] 코인 +1!';
+          playSFX('coin');
+        } else {
+          playSFX('resource');
+        }
+        pushLog(`${tile.icon} ${cur.mem.name}님이 ${tile.title} 획득!${extra}`);
+      } else if (tile.act === 'plant') {
+        if (cur.res >= 2) {
+          cur.res -= 2;
+          cur.coins += 4;
+          playSFX('coin');
+          pushLog(`⚡ [친환경 발전소] ${cur.mem.name}님이 자원 2개를 사용해 코인 +4를 얻었습니다!`);
+        } else {
+          cur.res += 1;
+          playSFX('resource');
+          pushLog(`⚡ [친환경 발전소] 자원이 부족해 예비 자원 +1을 받았습니다.`);
+        }
+      } else if (tile.act === 'trap') {
+        if (cur.mem.id === 'duckgae') {
+          playSFX('resource');
+          pushLog(`🐶 [덕개 위기 감지] 환경오염 함정을 미리 감지해 코인 감소를 막았습니다!`);
+        } else {
+          const loss = Math.min(cur.coins, 2);
+          cur.coins -= loss;
+          playSFX('trap');
+          pushLog(`🏭 [환경오염 발생] ${cur.mem.name}님이 정화 비용으로 코인 -${loss}를 잃었습니다.`);
+        }
+      }
+
+      nextTurn();
+    }
+
+    /* ================= 6. 홀수 칸 OX 퀴즈 ================= */
+    function pickRandomQuiz() {
+      if (usedQuizzes.length >= ECO_QUIZZES.length) usedQuizzes = [];
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * ECO_QUIZZES.length);
+      } while (usedQuizzes.includes(idx));
+      usedQuizzes.push(idx);
+      return ECO_QUIZZES[idx];
+    }
+
+    function openQuiz() {
+      const cur = players[turnIdx];
+      activeQuiz = pickRandomQuiz();
+
+      if (cur.isAI) {
+        const ok = Math.random() < 0.65;
+        judgeQuiz(ok ? activeQuiz.a : !activeQuiz.a, true);
+        return;
+      }
+
+      document.getElementById('quiz-header-tag').textContent = `❓ ${cur.pos}번 홀수 칸 - ${cur.mem.name}의 환경 OX 퀴즈!`;
+      document.getElementById('quiz-q-text').textContent = activeQuiz.q;
+      document.getElementById('ox-choice-row').style.display = 'flex';
+      document.getElementById('ox-feedback').style.display = 'none';
+      document.getElementById('quiz-overlay').style.display = 'flex';
+    }
+
+    function answerQuiz(choice) {
+      document.getElementById('ox-choice-row').style.display = 'none';
+      judgeQuiz(choice, false);
+    }
+
+    function judgeQuiz(choice, isAI) {
+      const cur = players[turnIdx];
+      let correct = (choice === activeQuiz.a);
+      let dinoLucky = false;
+
+      if (!correct && cur.mem.id === 'dino' && Math.random() < 0.5) {
+        correct = true;
+        dinoLucky = true;
+      }
+
+      let head = '';
+      let body = '';
+
+      if (correct) {
+        let gain = 3;
+        if (cur.mem.id === 'suhyen') gain += 2;
+        cur.coins += gain;
+        cur.res += 1;
+        playSFX('correct');
+
+        head = dinoLucky
+          ? `🦖 [공룡 행운의 장난!] 오답이었지만 50% 확률로 정답 인정!`
+          : `⭕ 정답입니다! (정답: ${activeQuiz.a ? 'O' : 'X'})`;
+        body = `보상으로 코인 +${gain}개, 환경자원 +1개를 획득했습니다!`;
+        pushLog(`❓ [${cur.mem.name} 퀴즈 정답] 코인 +${gain}, 자원 +1 획득! ${dinoLucky ? '(공룡 능력 발동!)' : ''}`);
+      } else {
+        playSFX('wrong');
+        head = `❌ 아쉽지만 오답입니다! (정답: ${activeQuiz.a ? 'O' : 'X'})`;
+        body = `보상을 얻지 못했습니다.`;
+        pushLog(`❓ [${cur.mem.name} 퀴즈 오답] 아쉽게 보상을 놓쳤습니다.`);
+      }
+
+      if (isAI) {
+        refreshUI();
+        registerTimer(setTimeout(nextTurn, 500));
+        return;
+      }
+
+      const fb = document.getElementById('ox-feedback');
+      document.getElementById('ox-fb-title').textContent = head;
+      document.getElementById('ox-fb-title').style.color = correct ? '#2e7d32' : '#c62828';
+      document.getElementById('ox-fb-desc').innerHTML = `<strong>${body}</strong><br/><br/>💡 ${activeQuiz.desc}`;
+      fb.style.display = 'block';
+      refreshUI();
+    }
+
+    function closeQuiz() {
+      document.getElementById('quiz-overlay').style.display = 'none';
+      nextTurn();
+    }
+
+    /* ================= 7. 턴 진행 & 종료 ================= */
+    function nextTurn() {
+      turnIdx = (turnIdx + 1) % players.length;
+      locked = false;
+      refreshUI();
+      runAIIfNeeded();
+    }
+
+    function runAIIfNeeded() {
+      const cur = players[turnIdx];
+      if (cur.isAI && !locked) {
+        registerTimer(setTimeout(() => rollDice(), 700));
+      }
+    }
+
+    function finishGame(firstFinisher) {
+      stopBGM();
+      playSFX('win');
+      refreshUI();
+      document.getElementById('end-reason').textContent =
+        `🏁 ${firstFinisher}님이 가장 먼저 30번 결승점에 도착해 게임이 종료되었습니다!`;
+
+      const ranking = [...players].sort((a, b) => {
+        if (b.coins !== a.coins) return b.coins - a.coins;
+        return b.pos - a.pos;
+      });
+
+      const list = document.getElementById('final-ranks');
+      list.innerHTML = '';
+
+      ranking.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = `rank-row ${idx === 0 ? 'top1' : ''}`;
+        div.innerHTML = `
+          <span>${idx === 0 ? '👑 1위 (최종 우승!)' : `${idx + 1}위`} - P${p.idx + 1}. ${p.mem.name}</span>
+          <span>🪙 ${p.coins} 코인 (📍${p.pos}칸)</span>
+        `;
+        list.appendChild(div);
+      });
+
+      document.getElementById('end-overlay').style.display = 'flex';
+    }
+
+    renderSetupSlots();
+  </script>
+</body>
+</html>
