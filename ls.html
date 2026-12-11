@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>호그와트 에코 마블 · Hogwarts Eco Marble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 12%, rgba(139, 92, 246, 0.16), transparent 40%),
+        linear-gradient(160deg, #091311 0%, #101d2b 52%, #181326 100%);
+      color: #1e293b;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .app-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #f8f3e3 100%);
+      border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(4, 10, 18, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #d4af37;
+    }
+
+    .avatar-circle {
+      border-radius: 9999px;
+      overflow: hidden;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    /* 6x6 외곽 20칸 네모난 말판 그리드 */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(145deg, #064e3b 0%, #0f172a 55%, #311042 100%);
+      padding: 6px;
+      border-radius: 24px;
+      border: 2px solid #eab308;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .board-center {
+      grid-column: 2 / 6;
+      grid-row: 2 / 6;
+      background: linear-gradient(180deg, #fffdf7 0%, #ecfdf5 100%);
+      border-radius: 18px;
+      border: 1.5px solid #d4af37;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .board-tile {
+      background: #fffdf9;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3px 4px;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .board-tile.active-step {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 2px #facc15;
+      z-index: 10;
+    }
+
+    @keyframes diceShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-12deg) scale(1.08); }
+      75% { transform: rotate(12deg) scale(1.08); }
+    }
+
+    .dice-rolling {
+      animation: diceShake 0.22s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 앱 헤더 -->
+  <header class="w-full bg-slate-950/90 backdrop-blur-md border-b border-amber-400/40 px-4 py-3 flex items-center justify-between sticky top-0 z-30 text-amber-50">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-600 to-purple-800 border border-amber-300/70 text-white flex items-center justify-center text-lg shadow-xs">
+        ⚡
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-black text-amber-100 tracking-tight leading-tight">호그와트 에코 마블</h1>
+        <p class="text-[11px] text-amber-200/75 font-medium">지구를 구하는 마법사들 · 퀴즈 마법 환경 보드게임</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="instantQuizBtn" type="button" onclick="openStandaloneQuiz()" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-amber-100 border border-amber-300/50 text-xs font-extrabold transition">
+        ⚡ 바로 퀴즈 도전
+      </button>
+      <span id="roundBadge" class="hidden px-3 py-1 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 text-xs font-extrabold">
+        1 / 15 라운드
+      </span>
+      <button id="rankingBtn" type="button" onclick="openRankingModal(false)" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 text-xs font-extrabold transition">
+        순위 보기
+      </button>
+      <button id="homeBtn" type="button" onclick="returnToLobby()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-100 border border-slate-600 text-xs font-extrabold transition">
+        처음으로
+      </button>
+      <button id="soundToggleBtn" type="button" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-100 text-xs font-bold transition" aria-label="효과음 토글">
+        🔊
+      </button>
+      <button type="button" onclick="openRulesModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-100 text-xs font-bold transition">
+        규칙
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. 로비 화면 (마법사 선택 & 1인용/2인용 모드) ==================== -->
+  <main id="lobbyView" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 max-w-3xl mx-auto w-full">
+    <div class="text-center mb-5">
+      <span class="inline-block px-3 py-1 rounded-full bg-emerald-950/90 text-amber-200 border border-amber-400/50 text-xs font-extrabold mb-2">
+        ⚡ 호그와트 마법 학교 · 1인용/2인용 퀴즈 환경 보드게임 · 초기 1,500 EP
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-black text-amber-50 tracking-tight">
+        같이 탐험할 마법사를 고르세요
+      </h2>
+      <p class="text-xs sm:text-sm text-amber-100/80 mt-1.5">
+        1인용 또는 2인용을 선택한 뒤, 작은 동그라미를 눌러 탐험할 마법사를 골라주세요.
+      </p>
+    </div>
+
+    <!-- 보내주신 사진(5장) 원클릭 적용 + 일괄/개별 업로드 바 -->
+    <div class="w-full app-card p-3.5 sm:p-4 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-full bg-amber-100 border border-amber-400 flex items-center justify-center text-sm">🧙‍♂️</span>
+        <div>
+          <div class="text-xs sm:text-sm font-extrabold text-slate-900">보내주신 마법사 프로필 사진 (5장)</div>
+          <div id="photoPresetStatus" class="text-[11px] text-slate-600">1번 헤르미온느 · 2번 해리포터 · 3번 론 위즐리 · 4번 드레이코 말포이 · 5번 루나러브굿</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="applySentPhotosBtn" type="button" onclick="applySentPhotosPreset()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black transition active:scale-95 shadow-2xs">
+          ✨ 보내주신 사진(5장) 바로 적용하기
+        </button>
+        <label class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer transition active:scale-95">
+          사진 5장 한 번에 넣기
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleBatchPhotos(event)" />
+        </label>
+        <button id="clearPhotosBtn" type="button" onclick="resetPhotos()" class="hidden px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+          사진 초기화
+        </button>
+      </div>
+    </div>
+
+    <!-- 메인 선택 카드 -->
+    <div class="w-full app-card p-5 sm:p-6 mb-4">
+      <!-- 인원 선택 토글 (1인용 / 2인용) 및 컨트롤 -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-6 border-b border-amber-900/15">
+        <div class="flex items-center gap-1.5 bg-[#e9dec6] p-1 rounded-2xl border border-amber-700/25">
+          <button
+            id="mode1pBtn"
+            type="button"
+            onclick="setPlayerMode(1)"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-black transition bg-emerald-800 text-amber-100 shadow-2xs"
+          >
+            1인용
+          </button>
+          <button
+            id="mode2pBtn"
+            type="button"
+            onclick="setPlayerMode(2)"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-black transition text-slate-700 hover:text-slate-950"
+          >
+            2인용
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="nextSlotBadge" class="px-3 py-1 rounded-full bg-amber-600 text-white text-xs font-extrabold shadow-2xs">
+            1번째 마법사를 고르세요
+          </span>
+          <span id="selectedCountText" class="text-xs text-slate-600 font-bold">0 / 1명 선택</span>
+        </div>
+      </div>
+
+      <!-- 1번~5번 작은 동그라미 프로필 칸 5개 가로 배치 -->
+      <div id="wizardCirclesGrid" class="grid grid-cols-5 gap-2 sm:gap-5 justify-items-center mb-6">
+        <!-- JS 렌더링 -->
+      </div>
+
+      <!-- 선택된 마법사 슬롯 미리보기 -->
+      <div id="selectedSlotsPreview" class="bg-[#f7f0de]/90 rounded-2xl p-3 border border-amber-700/20">
+        <!-- JS 렌더링 -->
+      </div>
+    </div>
+
+    <button id="startExploreBtn" type="button" disabled onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 hover:from-emerald-700 hover:to-teal-700 disabled:from-slate-500 disabled:to-slate-600 disabled:text-slate-200 text-amber-100 border border-amber-300/50 font-black text-sm sm:text-base shadow-lg transition active:scale-[0.99]">
+      ✨ 호그와트 환경 탐험 시작하기
+    </button>
+  </main>
+
+  <!-- ==================== 2. 게임 보드판 화면 (네모난 20칸 순환형) ==================== -->
+  <main id="gameView" class="hidden relative z-10 flex-1 w-full max-w-6xl mx-auto p-3 sm:p-5 flex flex-col gap-3.5">
+    <!-- 선택된 플레이어 상태 스트립 -->
+    <section id="playersStrip" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <!-- JS 렌더링 -->
+    </section>
+
+    <!-- 보드판 + 우측 컨트롤 패널 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 좌/중앙: 6x6 외곽 20칸 네모난 말판 -->
+      <div class="lg:col-span-7 flex flex-col items-center">
+        <div id="boardGrid" class="board-grid">
+          <!-- 20개 외곽 칸 + 중앙 보드 -->
+        </div>
+      </div>
+
+      <!-- 우측: 턴/주사위 제어, 지구 정화 게이지, 퀴즈 도전 & 탐험 로그 -->
+      <aside class="lg:col-span-5 flex flex-col gap-3.5 w-full">
+        <div class="app-card p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="activeTurnAvatar" class="w-11 h-11 rounded-full overflow-hidden border-2 border-amber-500 bg-amber-50 flex items-center justify-center shrink-0"></div>
+              <div class="min-w-0">
+                <div id="activeTurnTitle" class="text-sm sm:text-base font-black text-slate-900 truncate">1번 마법사 차례</div>
+                <div id="activeTurnSub" class="text-xs text-slate-600 font-medium truncate">주사위를 굴려 이동하세요.</div>
+              </div>
+            </div>
+
+            <div id="diceBox" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 border border-amber-300/60 text-amber-200 font-black text-xl flex items-center justify-center shadow-sm shrink-0">
+              🎲
+            </div>
+          </div>
+
+          <!-- 지구 정화 게이지 (0%~100%) -->
+          <div class="bg-emerald-950/6 rounded-2xl p-3 mb-3 border border-emerald-800/20">
+            <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+              <span class="text-emerald-950">🌍 지구 정화 게이지</span>
+              <span id="ecoGaugeText" class="text-emerald-800">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/90 rounded-full overflow-hidden border border-emerald-700/25">
+              <div id="ecoGaugeBar" class="h-full bg-gradient-to-r from-emerald-600 via-teal-500 to-amber-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 주사위 굴리기 / 턴 넘기기 버튼 -->
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button id="rollDiceBtn" type="button" onclick="onRollDice()" class="py-3 px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-500 text-amber-100 border border-amber-300/35 font-black text-xs sm:text-sm transition active:scale-98">
+              🎲 주사위 굴리기
+            </button>
+            <button id="passTurnBtn" type="button" onclick="onPassTurn()" disabled class="py-3 px-4 rounded-2xl bg-indigo-950 hover:bg-indigo-900 disabled:bg-slate-300 disabled:text-slate-500 text-amber-100 border border-amber-300/25 font-black text-xs sm:text-sm transition active:scale-98">
+              턴 넘기기 →
+            </button>
+          </div>
+
+          <!-- 사이드바 퀴즈 도전 버튼 -->
+          <button type="button" onclick="openStandaloneQuizModal()" class="w-full py-2.5 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-500/45 font-black text-xs transition active:scale-98">
+            ✨ 환경 상식 퀴즈 바로 도전하기
+          </button>
+        </div>
+
+        <!-- 탐험 로그 -->
+        <div class="app-card p-4">
+          <div class="text-xs font-black text-slate-900 mb-2">📜 마법 탐험 기록</div>
+          <div id="logContainer" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 공용 모달 레이어 -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalCard" class="bg-gradient-to-b from-[#fdfaf1] to-[#f4ead2] rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-400/60">
+      <!-- 동적 모달 내용 -->
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. 데이터 및 상수 정의
+       ======================================================================== */
+    const PHOTO_STORAGE_KEY = 'hogwarts_eco_marble_photos_v4';
+    const STARTING_EP = 1500;
+    const MAX_ROUNDS = 15;
+
+    // 보내주신 5명의 인물 초상화 데이터 URI 프리셋 (1번 헤르미온느 ~ 5번 루나러브굿)
+    function createWizardPortraitDataUrl(presetKey) {
+      const configs = {
+        hermione: {
+          bgTop: '#4c3f35', bgBot: '#2d241e', hair: '#6d4324', hairHighlight: '#8e5a33',
+          skin: '#f6cbb0', eye: '#3b2416', robe: '#1e1b24', tieA: '#991b1b', tieB: '#eab308',
+          accent: 'hand', glasses: false, lunaSpec: false
+        },
+        harry: {
+          bgTop: '#161b18', bgBot: '#090b0a', hair: '#1c1917', hairHighlight: '#292524',
+          skin: '#f4c6ab', eye: '#1e3a8a', robe: '#111827', tieA: '#991b1b', tieB: '#eab308',
+          accent: 'scarf', glasses: true, lunaSpec: false
+        },
+        ron: {
+          bgTop: '#3b322c', bgBot: '#231d19', hair: '#c85a22', hairHighlight: '#e27636',
+          skin: '#f7cdb4', eye: '#2563eb', robe: '#18181b', tieA: '#b91c1c', tieB: '#facc15',
+          accent: 'pout', glasses: false, lunaSpec: false
+        },
+        draco: {
+          bgTop: '#6b6d72', bgBot: '#46484c', hair: '#efe5c8', hairHighlight: '#faf5e4',
+          skin: '#f7d2bc', eye: '#0284c7', robe: '#111827', tieA: '#14532d', tieB: '#cbd5e1',
+          accent: 'smirk', glasses: false, lunaSpec: false
+        },
+        luna: {
+          bgTop: '#5b2a1d', bgBot: '#2b130d', hair: '#ebd28a', hairHighlight: '#f7e7b4',
+          skin: '#f7d0b8', eye: '#6d28d9', robe: '#9d4edd', tieA: '#f59e0b', tieB: '#fef08a',
+          accent: 'mag', glasses: false, lunaSpec: true
+        }
+      };
+      const c = configs[presetKey] || configs.harry;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${c.bgTop}"/>
+              <stop offset="100%" stop-color="${c.bgBot}"/>
+            </linearGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#bg)"/>
+          ${c.accent === 'hand' ? `
+            <rect x="64" y="6" width="24" height="86" rx="10" fill="#1e1b24"/>
+            <rect x="67" y="10" width="18" height="22" rx="4" fill="#4b5563"/>
+            <circle cx="76" cy="8" r="11" fill="${c.skin}"/>
+          ` : ''}
+          <!-- 뒷머리 -->
+          <ellipse cx="120" cy="112" rx="64" ry="72" fill="${c.hair}"/>
+          ${c.lunaSpec ? `<path d="M158 104 Q188 150 172 224 L132 224 Q142 152 134 110 Z" fill="${c.hairHighlight}"/>` : ''}
+          <!-- 목 및 교복 -->
+          <rect x="98" y="142" width="44" height="32" rx="10" fill="${c.skin}"/>
+          <path d="M32 240 Q42 168 120 168 Q198 168 208 240 Z" fill="${c.robe}"/>
+          <polygon points="94,170 120,206 146,170 134,166 120,186 106,166" fill="#f8fafc"/>
+          <polygon points="114,184 126,184 130,236 110,236" fill="${c.tieA}"/>
+          <line x1="112" y1="196" x2="128" y2="202" stroke="${c.tieB}" stroke-width="5"/>
+          <line x1="111" y1="212" x2="129" y2="218" stroke="${c.tieB}" stroke-width="5"/>
+          ${c.accent === 'scarf' ? `
+            <path d="M58 166 Q120 152 182 166 Q188 192 166 202 Q120 212 74 202 Q52 192 58 166 Z" fill="${c.tieA}" stroke="${c.tieB}" stroke-width="6"/>
+          ` : ''}
+          <!-- 얼굴 -->
+          <ellipse cx="120" cy="108" rx="45" ry="54" fill="${c.skin}"/>
+          <!-- 앞머리 -->
+          <path d="M72 96 Q76 44 124 44 Q170 46 168 98 Q152 74 126 78 Q98 72 72 96 Z" fill="${c.hair}"/>
+          <path d="M84 62 Q120 48 156 64" fill="none" stroke="${c.hairHighlight}" stroke-width="4" stroke-linecap="round"/>
+          <!-- 눈썹 및 눈 -->
+          <path d="M86 92 Q98 86 110 91" fill="none" stroke="${c.hair}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M130 91 Q142 86 154 92" fill="none" stroke="${c.hair}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="99" cy="104" r="6" fill="#ffffff"/>
+          <circle cx="99" cy="104" r="3.6" fill="${c.eye}"/>
+          <circle cx="141" cy="104" r="6" fill="#ffffff"/>
+          <circle cx="141" cy="104" r="3.6" fill="${c.eye}"/>
+          ${c.glasses ? `
+            <circle cx="99" cy="104" r="14" fill="none" stroke="#1f2937" stroke-width="2.6"/>
+            <circle cx="141" cy="104" r="14" fill="none" stroke="#1f2937" stroke-width="2.6"/>
+            <line x1="113" y1="104" x2="127" y2="104" stroke="#1f2937" stroke-width="2.6"/>
+          ` : ''}
+          ${c.lunaSpec ? `
+            <polygon points="62,92 114,90 112,122 72,120" fill="#fef3c7" stroke="#f472b6" stroke-width="3"/>
+            <polygon points="128,90 178,92 168,120 130,122" fill="#fef3c7" stroke="#f472b6" stroke-width="3"/>
+            <circle cx="93" cy="106" r="11" fill="#60a5fa"/>
+            <circle cx="93" cy="106" r="4" fill="#1e3a8a"/>
+            <circle cx="149" cy="106" r="11" fill="#e879f9"/>
+            <circle cx="149" cy="106" r="4" fill="#701a75"/>
+            <line x1="114" y1="104" x2="128" y2="104" stroke="#f472b6" stroke-width="3.5"/>
+          ` : ''}
+          <!-- 코와 입 -->
+          <path d="M120 105 L117 122 L124 123" fill="none" stroke="#c88d72" stroke-width="2.6" stroke-linecap="round"/>
+          ${c.accent === 'pout' ? `
+            <path d="M110 136 Q120 131 130 136" fill="none" stroke="#b96d57" stroke-width="3" stroke-linecap="round"/>
+          ` : `
+            <path d="M108 135 Q120 143 132 135" fill="none" stroke="#b96d57" stroke-width="3" stroke-linecap="round"/>
+          `}
+          ${c.accent === 'mag' ? `
+            <rect x="44" y="168" width="92" height="68" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2.5"/>
+            <text x="90" y="192" text-anchor="middle" font-size="14" font-weight="900" fill="#991b1b">THE QUIBBLER</text>
+            <text x="90" y="212" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">SPECTRESPECS</text>
+          ` : ''}
+        </svg>
+      `;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
+    }
+
+    const SENT_PHOTO_PRESETS = {
+      hermione: createWizardPortraitDataUrl('hermione'),
+      harry: createWizardPortraitDataUrl('harry'),
+      ron: createWizardPortraitDataUrl('ron'),
+      draco: createWizardPortraitDataUrl('draco'),
+      luna: createWizardPortraitDataUrl('luna')
+    };
+
+    // 1번 헤르미온느 ~ 5번 루나러브굿 (이름 변경 없이 고정, 보내주신 5장 사진 기본 탑재)
+    const INITIAL_WIZARDS = [
+      { id: 'hermione', num: 1, name: '헤르미온느', badge: 'HM', color: '#db2777', softBg: '#fdf2f8', badgeClass: 'bg-pink-600', avatar: SENT_PHOTO_PRESETS.hermione, isCustomUpload: false },
+      { id: 'harry', num: 2, name: '해리포터', badge: 'HP', color: '#b45309', softBg: '#fffbeb', badgeClass: 'bg-amber-700', avatar: SENT_PHOTO_PRESETS.harry, isCustomUpload: false },
+      { id: 'ron', num: 3, name: '론 위즐리', badge: 'RW', color: '#dc2626', softBg: '#fef2f2', badgeClass: 'bg-red-600', avatar: SENT_PHOTO_PRESETS.ron, isCustomUpload: false },
+      { id: 'draco', num: 4, name: '드레이코 말포이', badge: 'DM', color: '#059669', softBg: '#ecfdf5', badgeClass: 'bg-emerald-600', avatar: SENT_PHOTO_PRESETS.draco, isCustomUpload: false },
+      { id: 'luna', num: 5, name: '루나러브굿', badge: 'LL', color: '#0284c7', softBg: '#f0f9ff', badgeClass: 'bg-sky-600', avatar: SENT_PHOTO_PRESETS.luna, isCustomUpload: false }
+    ];
+
+    // 6x6 외곽 20칸 시계방향 좌표 (row 0..5, col 0..5)
+    const RING_COORDS = [
+      { r: 5, c: 5 }, // 0: 출발 - 호그와트 대연회장 (우측 하단 코너)
+      { r: 5, c: 4 }, // 1: 플라스틱 폐기물 숲
+      { r: 5, c: 3 }, // 2: 마법 환경 퀴즈
+      { r: 5, c: 2 }, // 3: 매연 공장 지대
+      { r: 5, c: 1 }, // 4: 오염된 강
+      { r: 5, c: 0 }, // 5: 아즈카반 환경 감옥 (좌측 하단 코너)
+      { r: 4, c: 0 }, // 6: 일회용품 산
+      { r: 3, c: 0 }, // 7: 마법 환경 퀴즈
+      { r: 2, c: 0 }, // 8: 금지된 숲
+      { r: 1, c: 0 }, // 9: 검은 호수
+      { r: 0, c: 0 }, // 10: 플루 가루 이동 (좌측 상단 코너)
+      { r: 0, c: 1 }, // 11: 호그스미드 친환경 마을
+      { r: 0, c: 2 }, // 12: 마법 환경 퀴즈
+      { r: 0, c: 3 }, // 13: 약초학 온실
+      { r: 0, c: 4 }, // 14: 마법 동물 서식지
+      { r: 0, c: 5 }, // 15: 지구 온난화 경고 (우측 상단 코너)
+      { r: 1, c: 5 }, // 16: 태양광 마법 정원
+      { r: 2, c: 5 }, // 17: 마법 환경 퀴즈
+      { r: 3, c: 5 }, // 18: 풍력 천문대 언덕
+      { r: 4, c: 5 }  // 19: 호그와트 에코 타워
+    ];
+
+    // 20칸 마법 환경 보드 구성 (12개 환경 정화 구역 + 4개 마법 환경 퀴즈 칸 + 4개 특수 칸)
+    const BOARD_TEMPLATE = [
+      { index: 0, type: 'start', name: '호그와트 대연회장', icon: '🏰', desc: '출발점! 지나거나 도착할 때마다 +300 EP를 획득합니다.' },
+      { index: 1, type: 'eco', name: '플라스틱 폐기물 숲', icon: '🧴', cost: 160, upgradeCost: 130, tollBase: 85 },
+      { index: 2, type: 'quiz', name: '마법 환경 퀴즈', icon: '🔮' },
+      { index: 3, type: 'eco', name: '매연 공장 지대', icon: '🏭', cost: 180, upgradeCost: 140, tollBase: 95 },
+      { index: 4, type: 'eco', name: '오염된 강', icon: '🚱', cost: 200, upgradeCost: 150, tollBase: 105 },
+      { index: 5, type: 'jail', name: '아즈카반 환경 감옥', icon: '⛓️', desc: '오염 단속 구역! 다음 1턴 동안 이동을 쉽니다.' },
+      { index: 6, type: 'eco', name: '일회용품 산', icon: '🗑️', cost: 220, upgradeCost: 160, tollBase: 115 },
+      { index: 7, type: 'quiz', name: '마법 환경 퀴즈', icon: '📜' },
+      { index: 8, type: 'eco', name: '금지된 숲', icon: '🌲', cost: 240, upgradeCost: 170, tollBase: 125 },
+      { index: 9, type: 'eco', name: '검은 호수', icon: '🌊', cost: 260, upgradeCost: 180, tollBase: 135 },
+      { index: 10, type: 'floo', name: '플루 가루 이동', icon: '🟢', desc: '초록 플루 가루로 원하는 구역으로 순간 이동할 수 있습니다!' },
+      { index: 11, type: 'eco', name: '호그스미드 친환경 마을', icon: '🏘️', cost: 280, upgradeCost: 190, tollBase: 145 },
+      { index: 12, type: 'quiz', name: '마법 환경 퀴즈', icon: '🪄' },
+      { index: 13, type: 'eco', name: '약초학 온실', icon: '🌱', cost: 300, upgradeCost: 200, tollBase: 155 },
+      { index: 14, type: 'eco', name: '마법 동물 서식지', icon: '🦄', cost: 320, upgradeCost: 210, tollBase: 165 },
+      { index: 15, type: 'alert', name: '지구 온난화 경고', icon: '🌡️', desc: '지구 온난화 경고! 모든 참가 마법사가 150 EP의 대응 기금을 냅니다.' },
+      { index: 16, type: 'eco', name: '태양광 마법 정원', icon: '☀️', cost: 340, upgradeCost: 220, tollBase: 175 },
+      { index: 17, type: 'quiz', name: '마법 환경 퀴즈', icon: '✨' },
+      { index: 18, type: 'eco', name: '풍력 천문대 언덕', icon: '💨', cost: 360, upgradeCost: 240, tollBase: 185 },
+      { index: 19, type: 'eco', name: '호그와트 에코 타워', icon: '♻️', cost: 400, upgradeCost: 260, tollBase: 210 }
+    ];
+
+    // 16개 환경 상식 퀴즈 뱅크 (일회용품, 분리배출, 재생에너지, 탄소중립, 해양 플라스틱, 생물다양성 등)
+    const QUIZ_BANK = [
+      {
+        category: '일회용품 줄이기',
+        question: '외출할 때 일회용 컵과 비닐봉투 대신 실천할 수 있는 가장 좋은 습관은 무엇일까요?',
+        options: [
+          '개인 텀블러와 에코백·장바구니 챙기기',
+          '매장마다 새 비닐봉투를 받아 이중으로 포장하기',
+          '일회용 빨대와 젓가락을 여분으로 챙겨 쓰기'
+        ],
+        answerIndex: 0,
+        explanation: '텀블러와 장바구니를 사용하면 플라스틱 폐기물과 불필요한 자원 소비를 크게 줄일 수 있습니다.'
+      },
+      {
+        category: '분리배출 & 재활용',
+        question: '페트병을 분리배출할 때 가장 올바른 방법은 무엇일까요?',
+        options: [
+          '내용물을 비우고 헹군 뒤 라벨을 떼고 찌그러뜨려 배출한다',
+          '음료가 조금 남은 채로 일반 쓰레기봉투에 통째로 버린다',
+          '라벨과 뚜껑을 그대로 둔 채 압착하지 않고 넣는다'
+        ],
+        answerIndex: 0,
+        explanation: '투명 페트병은 라벨을 제거하고 압착해 배출해야 고품질 재생 원료로 재활용될 수 있습니다.'
+      },
+      {
+        category: '에너지 & 기후 행동',
+        question: '호그와트 마법 학교의 전력과 난방 에너지를 아끼는 습관은 무엇일까요?',
+        options: [
+          '안 쓰는 조명·전자기기를 끄고 실내 적정 온도를 유지한다',
+          '빈 방에도 난방기와 조명을 24시간 계속 켜둔다',
+          '냉장고 문을 자주 열어두고 온도를 가장 낮게 설정한다'
+        ],
+        answerIndex: 0,
+        explanation: '대기전력 차단과 적정 온도 유지는 온실가스 배출과 에너지 소비를 크게 줄여줍니다.'
+      },
+      {
+        category: '플라스틱 줄이기',
+        question: '일회용 플라스틱 컵과 빨대 사용을 줄이기 위한 실천으로 알맞은 것은?',
+        options: [
+          '개인 텀블러와 다회용 컵을 챙겨 다니며 사용한다',
+          '외출할 때마다 일회용 컵을 여러 개 겹쳐 사용한다',
+          '플라스틱 빨대를 두세 개씩 한 번에 사용한다'
+        ],
+        answerIndex: 0,
+        explanation: '다회용 컵과 개인 텀블러를 사용하면 폐플라스틱 발생을 근본적으로 줄일 수 있습니다.'
+      },
+      {
+        category: '수질 보호',
+        question: '검은 호수와 강물을 깨끗하게 지키기 위해 피해야 할 행동은 무엇일까요?',
+        options: [
+          '친환경 세제를 사용하고 기름·이물질은 별도로 수거한다',
+          '폐식용유나 세제·쓰레기를 하수구나 강에 그대로 흘려보낸다',
+          '야외 활동 후 남은 음식물 국물을 개울가에 버린다'
+        ],
+        answerIndex: 1,
+        explanation: '폐식용유 한 방울은 많은 양의 물을 오염시키므로 전용 수거함에 모아야 합니다.'
+      },
+      {
+        category: '생물다양성 보호',
+        question: '금지된 숲과 야생 서식지를 보호하는 데 가장 도움이 되는 행동은?',
+        options: [
+          '정해진 탐방로를 이용하고 야생 동식물을 함부로 채취하지 않는다',
+          '야생 동물의 먹이를 아무거나 던져주거나 서식지를 훼손한다',
+          '희귀 식물을 캐어 집으로 가져와 방치한다'
+        ],
+        answerIndex: 0,
+        explanation: '야생 서식지 보전과 올바른 탐방 예절은 생태계 균형과 생물다양성을 지킵니다.'
+      },
+      {
+        category: '친환경 이동',
+        question: '가까운 거리를 이동할 때 탄소 배출을 줄이는 좋은 선택은 무엇일까요?',
+        options: [
+          '도보, 자전거, 버스·전철 등 대중교통을 이용한다',
+          '짧은 거리라도 매번 자가용을 단독으로 운전한다',
+          '불필요한 공회전을 길게 이어간다'
+        ],
+        answerIndex: 0,
+        explanation: '도보·자전거·대중교통 이용은 대기오염 물질과 온실가스를 줄이는 핵심 습관입니다.'
+      },
+      {
+        category: '음식물 쓰레기 감축',
+        question: '음식물 쓰레기를 줄이기 위한 올바른 식생활 습관은 무엇일까요?',
+        options: [
+          '먹을 만큼만 조리하거나 주문하고 남은 음식은 적절히 보관한다',
+          '유통기한을 확인하지 않고 식재료를 대량 구매해 버린다',
+          '반찬을 남긴 채 물기를 빼지 않고 그대로 버린다'
+        ],
+        answerIndex: 0,
+        explanation: '음식물 쓰레기를 줄이면 운송·처리 과정에서 발생하는 불필요한 탄소 배출도 함께 줄어듭니다.'
+      },
+      {
+        category: '종이 & 산림 보호',
+        question: '숲을 아끼고 종이 자원을 절약하는 방법으로 알맞은 것은?',
+        options: [
+          '이면지를 활용하고 전자 문서·양면 인쇄를 습관화한다',
+          '한 줄만 적은 종이도 새 종이처럼 바로 구겨 버린다',
+          '불필요한 출력물을 잔뜩 뽑아 보관만 한다'
+        ],
+        answerIndex: 0,
+        explanation: '종이 사용량을 줄이고 재생지를 활용하면 산림 훼손을 늦추는 데 도움이 됩니다.'
+      },
+      {
+        category: '미세먼지 & 대기질',
+        question: '미세먼지 농도가 높은 날의 대응 방법으로 올바른 것은 무엇일까요?',
+        options: [
+          '보건용 마스크를 착용하고 귀가 후 손·얼굴을 깨끗이 씻는다',
+          '미세먼지 예보를 무시한 채 실외 격렬한 운동을 오래 한다',
+          '창문을 활짝 열어 외부 오염 공기를 실내로 들인다'
+        ],
+        answerIndex: 0,
+        explanation: '대기질 정보를 확인하고 마스크 착용 및 개인위생을 철저히 지키는 것이 중요합니다.'
+      },
+      {
+        category: '녹색 소비',
+        question: '제품을 고를 때 환경 영향을 고려한 소비 태도는 무엇일까요?',
+        options: [
+          '환경표지 인증 제품이나 수선·재사용이 쉬운 물건을 고른다',
+          '유행에 맞춰 쓰지 않을 물건을 충동적으로 자주 산다',
+          '포장재가 과도하게 많은 제품을 우선 구매한다'
+        ],
+        answerIndex: 0,
+        explanation: '필요한 물건을 오래 쓰고 친환경 인증 제품을 선택하면 자원 낭비를 줄일 수 있습니다.'
+      },
+      {
+        category: '물 절약',
+        question: '생활 속에서 물을 아껴 쓰는 실천으로 적절한 것은?',
+        options: [
+          '양치컵을 사용하고 수도꼭지는 사용 후 꼭 잠근다',
+          '양치하거나 설거지할 때 물을 계속 틀어둔다',
+          '누수되는 수도꼭지를 알면서도 방치한다'
+        ],
+        answerIndex: 0,
+        explanation: '양치컵 사용만으로도 한 번 양치할 때 수십 리터의 물을 절약할 수 있습니다.'
+      },
+      {
+        category: '전자폐기물 관리',
+        question: '고장 난 소형 가전이나 폐건전지는 어떻게 처리해야 할까요?',
+        options: [
+          '전용 수거함이나 폐가전 수거 체계를 이용해 안전하게 배출한다',
+          '중금속 유출 우려가 있어도 일반 쓰레기와 섞어 버린다',
+          '배터리를 분리하지 않은 채 화단에 묻는다'
+        ],
+        answerIndex: 0,
+        explanation: '폐건전지와 전자제품에는 유용한 자원과 유해 물질이 함께 있으므로 전용 수거가 필요합니다.'
+      },
+      {
+        category: '재생에너지',
+        question: '태양광·풍력 발전과 같은 재생에너지의 장점으로 알맞은 것은?',
+        options: [
+          '발전 과정에서 온실가스 배출이 적고 자연 에너지를 활용한다',
+          '화석연료를 대량 연소시켜 매연을 많이 만들어낸다',
+          '햇빛과 바람을 전혀 쓰지 않고 석탄만 태운다'
+        ],
+        answerIndex: 0,
+        explanation: '태양광과 풍력은 기후위기 대응을 위한 대표적인 청정 에너지원입니다.'
+      },
+      {
+        category: '도시 녹화 & 숲',
+        question: '도심 속 나무와 공원이 늘어날 때 기대할 수 있는 효과는?',
+        options: [
+          '열섬 현상을 완화하고 미세먼지 저감 및 휴식 공간을 제공한다',
+          '주변 기온을 더 높이고 빗물 흡수를 방해한다',
+          '공기 중 산소를 줄이고 소음을 키운다'
+        ],
+        answerIndex: 0,
+        explanation: '숲과 녹지는 기온 조절, 탄소 흡수, 도심 생태계 보호에 큰 역할을 합니다.'
+      },
+      {
+        category: '올바른 분리배출',
+        question: '우유팩이나 종이팩을 버릴 때 주의해야 할 점은 무엇일까요?',
+        options: [
+          '속을 헹궈 말린 뒤 일반 폐지와 구분해 종이팩으로 배출한다',
+          '물기가 가득한 상태로 음식물 쓰레기통에 넣는다',
+          '빨대와 포장 비닐이 붙은 채로 한데 섞어 버린다'
+        ],
+        answerIndex: 0,
+        explanation: '종이팩은 일반 종이와 분리해 배출해야 고급 화장지 등으로 재활용될 수 있습니다.'
+      }
+    ];
+
+    /* ========================================================================
+       2. 전역 상태 변수
+       ======================================================================== */
+    const ECO_GOAL_PCT = 100;
+    let wizards = JSON.parse(JSON.stringify(INITIAL_WIZARDS));
+    let playerMode = 1; // 1: 1인용, 2: 2인용
+    let selectedWizardIds = [];
+    let usedQuizIndices = [];
+
+    let tilesState = [];
+    let players = [];
+    let currentTurnIndex = 0;
+    let currentRound = 1;
+    let hasRolledThisTurn = false;
+    let isBusy = false;
+    let soundEnabled = true;
+    let usedQuizIndices = [];
+
+    /* ========================================================================
+       3. Web Audio API 효과음
+       ======================================================================== */
+    let audioCtx = null;
+    function playTone(type = 'tap') {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'dice') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+      } catch (_) {
+        // 오디오 미지원 환경 무시
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+      playTone('tap');
+    }
+
+    /* ========================================================================
+       4. 사진 프리셋 적용, 업로드 및 localStorage 저장
+       ======================================================================== */
+    function syncPlayersWithWizards() {
+      if (!players.length) return;
+      players.forEach(p => {
+        const src = wizards.find(w => w.id === p.id);
+        if (src) {
+          p.avatar = src.avatar;
+          p.name = src.name;
+        }
+      });
+    }
+
+    function applySentPhotosPreset() {
+      playTone('success');
+      wizards.forEach((w, idx) => {
+        const key = INITIAL_WIZARDS[idx]?.id;
+        w.avatar = SENT_PHOTO_PRESETS[key] || SENT_PHOTO_PRESETS.harry;
+        w.isCustomUpload = false;
+      });
+      try { localStorage.removeItem(PHOTO_STORAGE_KEY); } catch (_) {}
+      syncPlayersWithWizards();
+      renderLobby();
+      if (!document.getElementById('gameView').classList.contains('hidden')) {
+        renderBoard();
+        refreshGameUI();
+      }
+      appendLog('🧙‍♂️ 보내주신 5명의 마법사 사진(헤르미온느·해리포터·론 위즐리·드레이코 말포이·루나러브굿)을 적용했습니다.');
+    }
+
+    function loadSavedPhotos() {
+      try {
+        const raw = localStorage.getItem(PHOTO_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        wizards.forEach(w => {
+          if (saved[w.id]) {
+            w.avatar = saved[w.id];
+            w.isCustomUpload = true;
+          }
+        });
+      } catch (_) {}
+    }
+
+    function savePhotos() {
+      try {
+        const map = {};
+        wizards.forEach(w => {
+          if (w.isCustomUpload && w.avatar) map[w.id] = w.avatar;
+        });
+        localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    function resetPhotos() {
+      playTone('tap');
+      wizards.forEach((w, idx) => {
+        const key = INITIAL_WIZARDS[idx]?.id;
+        w.avatar = SENT_PHOTO_PRESETS[key] || SENT_PHOTO_PRESETS.harry;
+        w.isCustomUpload = false;
+      });
+      try { localStorage.removeItem(PHOTO_STORAGE_KEY); } catch (_) {}
+      syncPlayersWithWizards();
+      renderLobby();
+      if (!document.getElementById('gameView').classList.contains('hidden')) {
+        renderBoard();
+        refreshGameUI();
+      }
+    }
+
+    function readImageAsDataUrl(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSize = 240;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) {
+                h = Math.round((h * maxSize) / w);
+                w = maxSize;
+              } else {
+                w = Math.round((w * maxSize) / h);
+                h = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleSinglePhoto(event, wizardId) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const dataUrl = await readImageAsDataUrl(file);
+      const target = wizards.find(w => w.id === wizardId);
+      if (target && dataUrl) {
+        target.avatar = dataUrl;
+        target.isCustomUpload = true;
+        savePhotos();
+        syncPlayersWithWizards();
+        playTone('success');
+        renderLobby();
+      }
+    }
+
+    async function handleBatchPhotos(event) {
+      const files = Array.from(event.target.files || []).slice(0, 5);
+      event.target.value = '';
+      if (!files.length) return;
+      for (let i = 0; i < files.length; i++) {
+        const dataUrl = await readImageAsDataUrl(files[i]);
+        if (dataUrl && wizards[i]) {
+          wizards[i].avatar = dataUrl;
+          wizards[i].isCustomUpload = true;
+        }
+      }
+      savePhotos();
+      syncPlayersWithWizards();
+      playTone('success');
+      renderLobby();
+    }
+
+    function getAvatarHtml(entity, textSize = 'text-xs') {
+      if (entity.avatar) {
+        return `<img src="${entity.avatar}" alt="${entity.name}" class="w-full h-full object-cover" />`;
+      }
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center leading-none" style="background:${entity.softBg}; color:${entity.color}">
+          <span class="font-black ${textSize}">${entity.num}</span>
+          <span class="text-[8px] font-extrabold opacity-80 mt-0.5">${entity.badge}</span>
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       5. 로비 화면 (1인용 / 2인용 선택 및 5개 동그라미 프로필)
+       ======================================================================== */
+    function setPlayerMode(mode) {
+      playTone('tap');
+      playerMode = mode === 2 ? 2 : 1;
+      if (selectedWizardIds.length > playerMode) {
+        selectedWizardIds = selectedWizardIds.slice(0, playerMode);
+      }
+      renderLobby();
+    }
+
+    function toggleWizardSelection(wizardId) {
+      playTone('tap');
+      const idx = selectedWizardIds.indexOf(wizardId);
+      if (idx !== -1) {
+        selectedWizardIds.splice(idx, 1);
+      } else {
+        if (playerMode === 1) {
+          selectedWizardIds = [wizardId];
+        } else if (selectedWizardIds.length < 2) {
+          selectedWizardIds.push(wizardId);
+        } else {
+          selectedWizardIds = [selectedWizardIds[1], wizardId];
+        }
+      }
+      renderLobby();
+    }
+
+    function renderLobby() {
+      const mode1pBtn = document.getElementById('mode1pBtn');
+      const mode2pBtn = document.getElementById('mode2pBtn');
+      const nextBadge = document.getElementById('nextSlotBadge');
+      const countText = document.getElementById('selectedCountText');
+      const startBtn = document.getElementById('startExploreBtn');
+      const grid = document.getElementById('wizardCirclesGrid');
+      const slotsWrap = document.getElementById('selectedSlotsPreview');
+      const clearPhotosBtn = document.getElementById('clearPhotosBtn');
+
+      const hasAnyPhoto = wizards.some(w => Boolean(w.avatar));
+      clearPhotosBtn.classList.toggle('hidden', !hasAnyPhoto);
+
+      if (playerMode === 1) {
+        mode1pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition bg-emerald-800 text-amber-100 shadow-2xs';
+        mode2pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition text-slate-700 hover:text-slate-950';
+      } else {
+        mode2pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition bg-emerald-800 text-amber-100 shadow-2xs';
+        mode1pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black transition text-slate-700 hover:text-slate-950';
+      }
+
+      const count = selectedWizardIds.length;
+      const isReady = count === playerMode;
+      countText.textContent = `${count} / ${playerMode}명 선택`;
+      startBtn.disabled = !isReady;
+
+      const customCount = wizards.filter(w => w.isCustomUpload).length;
+      const statusEl = document.getElementById('photoPresetStatus');
+      if (statusEl) {
+        statusEl.textContent = customCount > 0
+          ? `보내주신 5장 프리셋 + 직접 넣은 사진 ${customCount}장 반영됨`
+          : '보내주신 5명 사진(헤르미온느·해리포터·론·드레이코·루나) 적용 중';
+      }
+
+      if (isReady) {
+        nextBadge.textContent = playerMode === 1 ? '1인용 준비 완료' : '2인용 준비 완료';
+        nextBadge.className = 'px-3 py-1 rounded-full bg-emerald-700 text-amber-100 text-xs font-extrabold';
+      } else {
+        nextBadge.textContent = `${count + 1}번째 마법사를 고르세요`;
+        nextBadge.className = 'px-3 py-1 rounded-full bg-amber-600 text-white text-xs font-extrabold';
+      }
+
+      grid.innerHTML = '';
+      wizards.forEach((w) => {
+        const pickedIndex = selectedWizardIds.indexOf(w.id);
+        const isSelected = pickedIndex !== -1;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col items-center text-center';
+
+        wrap.innerHTML = `
+          <div class="relative mb-2">
+            <button
+              type="button"
+              onclick="toggleWizardSelection('${w.id}')"
+              class="avatar-circle w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center focus:outline-none ${
+                isSelected ? 'scale-105 shadow-md' : 'opacity-85 hover:opacity-100'
+              }"
+              style="box-shadow: ${isSelected ? `0 0 0 3px ${w.color}` : '0 0 0 2px #c99b32'}"
+            >
+              ${getAvatarHtml(w, 'text-base sm:text-lg')}
+            </button>
+
+            ${
+              isSelected
+                ? `<span class="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full ${w.badgeClass} text-white text-[11px] font-black flex items-center justify-center shadow-xs pointer-events-none">
+                     P${pickedIndex + 1}
+                   </span>`
+                : ''
+            }
+
+            <label
+              title="${w.name} 사진 넣기"
+              class="absolute -bottom-1 -right-1 px-1.5 h-5 rounded-full bg-white border border-amber-400/70 shadow-2xs flex items-center justify-center text-[10px] font-bold text-slate-800 cursor-pointer hover:bg-amber-50"
+            >
+              사진
+              <input type="file" accept="image/*" class="hidden" onchange="handleSinglePhoto(event, '${w.id}')" />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onclick="toggleWizardSelection('${w.id}')"
+            class="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight hover:text-emerald-800"
+          >
+            ${w.num}번 ${w.name}
+          </button>
+        `;
+        grid.appendChild(wrap);
+      });
+
+      slotsWrap.innerHTML = `
+        <div class="text-[11px] font-bold text-amber-900/75 mb-2 text-center">
+          선택된 탐험가 (${playerMode === 1 ? '1인용' : '2인용'})
+        </div>
+        <div class="grid ${playerMode === 1 ? 'grid-cols-1 max-w-xs mx-auto' : 'grid-cols-2'} gap-2">
+          ${Array.from({ length: playerMode }).map((_, i) => {
+            const wId = selectedWizardIds[i];
+            const w = wId ? wizards.find(item => item.id === wId) : null;
+            if (w) {
+              return `
+                <div class="bg-white/95 rounded-xl p-2.5 border border-amber-500/35 flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${w.color}">
+                    ${getAvatarHtml(w, 'text-xs')}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-black text-emerald-800">플레이어 ${i + 1}</div>
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${w.num}번 ${w.name}</div>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="bg-white/55 rounded-xl p-2.5 border border-dashed border-amber-700/30 flex items-center justify-center text-xs text-slate-500">
+                플레이어 ${i + 1} 미선택
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       6. 게임 시작, 처음으로 복귀 및 보드 렌더링
+       ======================================================================== */
+    function returnToLobby() {
+      playTone('tap');
+      closeModal();
+      isBusy = false;
+      document.getElementById('gameView').classList.add('hidden');
+      document.getElementById('roundBadge').classList.add('hidden');
+      document.getElementById('rankingBtn').classList.add('hidden');
+      document.getElementById('homeBtn').classList.add('hidden');
+      document.getElementById('lobbyView').classList.remove('hidden');
+      renderLobby();
+    }
+
+    function startGame() {
+      if (selectedWizardIds.length !== playerMode) return;
+      playTone('success');
+
+      currentRound = 1;
+      currentTurnIndex = 0;
+      hasRolledThisTurn = false;
+      isBusy = false;
+      usedQuizIndices = new Set();
+
+      tilesState = BOARD_TEMPLATE.map(t => ({
+        ...t,
+        ownerId: null,
+        level: 0 // 0: 미정화, 1: 정화(1단계), 2: 친환경 숲(2단계), 3: 태양광·풍력 마법탑(3단계)
+      }));
+
+      players = selectedWizardIds.map((wId, idx) => {
+        const base = wizards.find(w => w.id === wId);
+        return {
+          turnOrder: idx + 1,
+          id: base.id,
+          num: base.num,
+          name: base.name,
+          badge: base.badge,
+          color: base.color,
+          softBg: base.softBg,
+          avatar: base.avatar,
+          ep: STARTING_EP,
+          pos: 0,
+          skipTurns: 0,
+          bankrupt: false
+        };
+      });
+
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('gameView').classList.remove('hidden');
+      document.getElementById('roundBadge').classList.remove('hidden');
+      document.getElementById('rankingBtn').classList.remove('hidden');
+      document.getElementById('homeBtn').classList.remove('hidden');
+      document.getElementById('logContainer').innerHTML = '';
+
+      const namesText = players.map((p, i) => `P${i + 1} ${p.name}`).join(', ');
+      appendLog(`🏰 ${playerMode}인용 탐험 시작! (${namesText} · 각 ${STARTING_EP.toLocaleString()} EP)`);
+      renderBoard();
+      refreshGameUI();
+    }
+
+    function getEarthStats() {
+      const ecoTiles = tilesState.filter(t => t.type === 'eco');
+      const maxLevels = ecoTiles.length * 3;
+      const currentLevels = ecoTiles.reduce((sum, t) => sum + t.level, 0);
+      const pct = maxLevels > 0 ? Math.round((currentLevels / maxLevels) * 100) : 0;
+      const cleanedCount = ecoTiles.filter(t => t.level > 0).length;
+      return { ecoTiles, maxLevels, currentLevels, pct, cleanedCount };
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('boardGrid');
+      grid.innerHTML = '';
+
+      tilesState.forEach((tile, idx) => {
+        const coord = RING_COORDS[idx];
+        const tileEl = document.createElement('div');
+        tileEl.id = `board-tile-${idx}`;
+        tileEl.className = `board-tile ${tile.type === 'quiz' ? 'quiz-tile' : ''}`;
+        tileEl.style.gridRowStart = coord.r + 1;
+        tileEl.style.gridColumnStart = coord.c + 1;
+
+        const owner = tile.ownerId ? players.find(p => p.id === tile.ownerId) : null;
+        if (owner) {
+          tileEl.style.borderColor = owner.color;
+          tileEl.style.borderWidth = '2px';
+          tileEl.style.backgroundColor = owner.softBg;
+        }
+
+        const stageBadge = tile.type === 'eco'
+          ? (tile.level === 0
+              ? `<span class="text-[9px] font-bold text-amber-900/75">${tile.cost}EP</span>`
+              : `<span class="text-[9px] font-black text-emerald-700">${'★'.repeat(tile.level)}</span>`)
+          : (tile.type === 'quiz'
+              ? `<span class="text-[9px] font-black text-violet-700">퀴즈</span>`
+              : `<span class="text-[9px] font-bold text-slate-400">#${idx}</span>`);
+
+        const herePlayers = players.filter(p => !p.bankrupt && p.pos === idx);
+        const tokensHtml = herePlayers.map(p => `
+          <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full overflow-hidden border bg-white shadow-xs flex items-center justify-center shrink-0" style="border-color:${p.color}" title="${p.name}">
+            ${getAvatarHtml(p, 'text-[8px]')}
+          </div>
+        `).join('');
+
+        tileEl.innerHTML = `
+          <div class="flex items-center justify-between gap-0.5 leading-none">
+            <span class="text-xs sm:text-sm">${tile.icon}</span>
+            ${stageBadge}
+          </div>
+          <div class="text-[9px] sm:text-[10px] font-extrabold text-slate-900 leading-tight line-clamp-2 my-auto">
+            ${tile.name}
+          </div>
+          <div class="flex items-center gap-0.5 flex-wrap min-h-[16px]">
+            ${tokensHtml}
+          </div>
+        `;
+
+        grid.appendChild(tileEl);
+      });
+
+      const { pct } = getEarthStats();
+      const earthEmoji = pct >= 65 ? '🌎' : (pct >= 25 ? '🌍' : '🌱');
+
+      // 보드판 중앙: 호그와트 성 장식 + 지구 정화 게이지 + 주사위 컨트롤
+      const centerEl = document.createElement('div');
+      centerEl.className = 'board-center';
+      centerEl.innerHTML = `
+        <div class="w-full flex items-center justify-between text-[9px] sm:text-[10px] font-black text-emerald-950/85 px-1">
+          <span>🏰 HOGWARTS</span>
+          <span class="text-amber-800">${currentRound}/${MAX_ROUNDS}R</span>
+        </div>
+
+        <div class="w-full my-auto flex flex-col items-center justify-center gap-1">
+          <div class="flex items-center gap-1.5 text-xl sm:text-3xl leading-none">
+            <span>🏰</span>
+            <span id="centerEarthEmoji">${earthEmoji}</span>
+          </div>
+          <div class="text-[11px] sm:text-xs font-black text-slate-900 leading-tight">
+            지구를 지키는 마법사들
+          </div>
+
+          <div class="w-full max-w-[190px] bg-white/85 rounded-xl px-2 py-1.5 border border-emerald-700/20">
+            <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-extrabold text-emerald-950 mb-1">
+              <span>지구 정화 게이지</span>
+              <span id="centerEcoPct">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="centerEcoBar" class="h-full bg-gradient-to-r from-emerald-600 to-teal-400 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="centerRollBtn" type="button" onclick="onRollDice()" class="px-2.5 py-1 rounded-xl bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-500 text-amber-100 border border-amber-300/40 text-[10px] sm:text-[11px] font-black transition active:scale-95">
+            🎲 주사위
+          </button>
+          <button type="button" onclick="openStandaloneQuizModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-600/30 text-[10px] sm:text-[11px] font-black transition active:scale-95">
+            ✨ 바로 퀴즈 도전
+          </button>
+        </div>
+      `;
+      grid.appendChild(centerEl);
+
+      updateEarthGauge();
+    }
+
+    function updateEarthGauge() {
+      const { currentLevels, maxLevels, pct } = getEarthStats();
+      document.getElementById('ecoGaugeText').textContent = `${pct}% (${currentLevels}/${maxLevels})`;
+      document.getElementById('ecoGaugeBar').style.width = `${pct}%`;
+
+      const centerPct = document.getElementById('centerEcoPct');
+      const centerBar = document.getElementById('centerEcoBar');
+      const centerEmoji = document.getElementById('centerEarthEmoji');
+      if (centerPct) centerPct.textContent = `${pct}%`;
+      if (centerBar) centerBar.style.width = `${pct}%`;
+      if (centerEmoji) {
+        if (pct >= 65) centerEmoji.textContent = '🌎';
+        else if (pct >= 25) centerEmoji.textContent = '🌍';
+        else centerEmoji.textContent = '🌱';
+      }
+    }
+
+    function refreshGameUI() {
+      document.getElementById('roundBadge').textContent = `${currentRound} / ${MAX_ROUNDS} 라운드`;
+
+      const strip = document.getElementById('playersStrip');
+      strip.className = `grid ${playerMode === 1 ? 'grid-cols-1 max-w-md mx-auto w-full' : 'grid-cols-2'} gap-2.5`;
+      strip.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        const isCurrent = idx === currentTurnIndex && !p.bankrupt;
+        const ownedCount = tilesState.filter(t => t.type === 'eco' && t.ownerId === p.id).length;
+
+        const card = document.createElement('div');
+        card.className = `app-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 transition ${
+          isCurrent ? 'ring-2 ring-amber-400 shadow-md' : 'opacity-95'
+        } ${p.bankrupt ? 'opacity-50' : ''}`;
+
+        card.innerHTML = `
+          <div class="w-10 h-10 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${p.color}">
+            ${getAvatarHtml(p, 'text-xs')}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-black text-slate-900 truncate">${p.num}번 ${p.name}</span>
+              ${isCurrent ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-800 text-amber-100 text-[9px] font-bold">차례</span>' : ''}
+            </div>
+            <div class="text-[11px] font-bold text-slate-700 truncate">
+              ${p.bankrupt ? '마력 소진' : `${p.ep.toLocaleString()} EP · 정화 ${ownedCount}곳`}
+            </div>
+          </div>
+        `;
+        strip.appendChild(card);
+      });
+
+      const activePlayer = players[currentTurnIndex];
+      const avatarEl = document.getElementById('activeTurnAvatar');
+      const titleEl = document.getElementById('activeTurnTitle');
+      const subEl = document.getElementById('activeTurnSub');
+      const rollBtn = document.getElementById('rollDiceBtn');
+      const passBtn = document.getElementById('passTurnBtn');
+      const centerRollBtn = document.getElementById('centerRollBtn');
+
+      if (activePlayer) {
+        avatarEl.style.borderColor = activePlayer.color;
+        avatarEl.innerHTML = getAvatarHtml(activePlayer, 'text-sm');
+        titleEl.textContent = `${activePlayer.num}번 ${activePlayer.name} 차례`;
+
+        let canRoll = false;
+        if (activePlayer.bankrupt) {
+          subEl.textContent = '마력이 소진되어 턴을 넘깁니다.';
+          rollBtn.disabled = true;
+          passBtn.disabled = false;
+        } else if (activePlayer.skipTurns > 0) {
+          subEl.textContent = `아즈카반 감옥 휴식 중 (${activePlayer.skipTurns}턴 남음)`;
+          rollBtn.disabled = true;
+          passBtn.disabled = false;
+        } else if (isBusy) {
+          subEl.textContent = '마법 이동 및 환경 효과 처리 중...';
+          rollBtn.disabled = true;
+          passBtn.disabled = true;
+        } else if (!hasRolledThisTurn) {
+          subEl.textContent = '주사위를 굴려 보드판을 이동하세요.';
+          rollBtn.disabled = false;
+          passBtn.disabled = true;
+          canRoll = true;
+        } else {
+          subEl.textContent = '이번 턴 행동을 마쳤습니다. 턴을 넘기세요.';
+          rollBtn.disabled = true;
+          passBtn.disabled = false;
+        }
+
+        if (centerRollBtn) centerRollBtn.disabled = !canRoll;
+      }
+    }
+
+    function appendLog(message) {
+      const logContainer = document.getElementById('logContainer');
+      const entry = document.createElement('div');
+      entry.className = 'px-2.5 py-1.5 rounded-xl bg-white/85 border border-amber-900/10 text-slate-800 leading-snug';
+      entry.textContent = message;
+      logContainer.prepend(entry);
+    }
+
+    /* ========================================================================
+       7. 퀴즈 출제 (중복 방지 + 해설 포함) 및 정화 퀴즈 도전
+       ======================================================================== */
+    function drawUniqueQuiz() {
+      if (usedQuizIndices.length >= QUIZ_BANK.length) {
+        usedQuizIndices = [];
+      }
+      const candidates = QUIZ_BANK.map((_, i) => i).filter(i => !usedQuizIndices.includes(i));
+      const pickedIndex = candidates[Math.floor(Math.random() * candidates.length)];
+      usedQuizIndices.push(pickedIndex);
+      return QUIZ_BANK[pickedIndex];
+    }
+
+    function openStandaloneQuizModal() {
+      playTone('tap');
+      const activePlayer = players && players.length > 0 ? players[currentTurnIndex] : null;
+      const quiz = drawUniqueQuiz();
+
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+            ✨ ${quiz.category}
+          </span>
+          ${activePlayer ? `<span class="text-[11px] font-bold text-amber-900">${activePlayer.num}번 ${activePlayer.name}</span>` : ''}
+        </div>
+        <h3 class="text-base font-black text-slate-900 mt-2 mb-4 leading-snug">${quiz.question}</h3>
+        <div class="space-y-2 mb-3">
+          ${quiz.options.map((opt, i) => `
+            <button id="standQuizOpt${i}" type="button" class="w-full text-left p-3 rounded-2xl bg-white/95 border border-amber-600/30 hover:border-emerald-600 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-800 transition">
+              ${i + 1}. ${opt}
+            </button>
+          `).join('')}
+        </div>
+        <button type="button" onclick="closeModal()" class="w-full py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 text-xs font-bold transition">
+          닫기
+        </button>
+      `);
+
+      quiz.options.forEach((_, idx) => {
+        document.getElementById(`standQuizOpt${idx}`).onclick = () => {
+          const isCorrect = idx === quiz.answerIndex;
+          const bonusEp = 180;
+          if (activePlayer && !activePlayer.bankrupt) {
+            if (isCorrect) {
+              activePlayer.ep += bonusEp;
+              playTone('success');
+              appendLog(`✨ ${activePlayer.name}님이 [${quiz.category}] 퀴즈 정답! (+${bonusEp} EP)`);
+              refreshGameUI();
+            } else {
+              playTone('tap');
+              appendLog(`📘 ${activePlayer.name}님이 [${quiz.category}] 퀴즈에 도전했습니다.`);
+            }
+          } else {
+            playTone(isCorrect ? 'success' : 'tap');
+          }
+
+          openModal(`
+            <div class="text-center mb-3">
+              <div class="text-3xl mb-1">${isCorrect ? '🎉' : '📖'}</div>
+              <h3 class="text-lg font-black ${isCorrect ? 'text-emerald-800' : 'text-amber-900'}">
+                ${isCorrect ? `정답입니다! ${activePlayer ? `+${bonusEp} EP` : ''}` : '아쉽지만 오답입니다'}
+              </h3>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-3.5 border border-amber-600/25 text-xs sm:text-sm text-slate-700 leading-relaxed mb-4">
+              <div class="font-extrabold text-slate-900 mb-1">💡 환경 해설</div>
+              ${quiz.explanation}
+            </div>
+            <button id="quizExpCloseBtn" type="button" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-amber-100 font-black text-xs sm:text-sm transition">
+              확인
+            </button>
+          `);
+          document.getElementById('quizExpCloseBtn').onclick = () => closeModal();
+        };
+      });
+    }
+
+    function runBoardQuiz(player, onComplete) {
+      const quiz = drawUniqueQuiz();
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-black text-violet-800 bg-violet-100 px-2.5 py-0.5 rounded-full">
+            🔮 마법 환경 퀴즈 · ${quiz.category}
+          </span>
+          <span class="text-[11px] font-bold text-slate-600">${player.name}</span>
+        </div>
+        <h3 class="text-base font-black text-slate-900 mt-2 mb-4 leading-snug">${quiz.question}</h3>
+        <div class="space-y-2">
+          ${quiz.options.map((opt, i) => `
+            <button id="boardQuizOpt${i}" type="button" class="w-full text-left p-3 rounded-2xl bg-white/95 border border-amber-600/30 hover:border-emerald-600 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-800 transition">
+              ${i + 1}. ${opt}
+            </button>
+          `).join('')}
+        </div>
+      `);
+
+      quiz.options.forEach((_, idx) => {
+        document.getElementById(`boardQuizOpt${idx}`).onclick = () => {
+          const isCorrect = idx === quiz.answerIndex;
+          const reward = 240;
+          const penalty = 90;
+          if (isCorrect) {
+            player.ep += reward;
+            playTone('success');
+            appendLog(`🎉 ${player.name}님이 마법 환경 퀴즈 정답! (+${reward} EP)`);
+          } else {
+            player.ep = Math.max(0, player.ep - penalty);
+            playTone('tap');
+            appendLog(`💧 ${player.name}님이 마법 환경 퀴즈 오답 (-${penalty} EP)`);
+          }
+
+          openModal(`
+            <div class="text-center mb-3">
+              <div class="text-3xl mb-1">${isCorrect ? '🌟' : '💧'}</div>
+              <h3 class="text-lg font-black ${isCorrect ? 'text-emerald-800' : 'text-rose-700'}">
+                ${isCorrect ? `정답! +${reward} EP 획득` : `오답! -${penalty} EP 차감`}
+              </h3>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-3.5 border border-amber-600/25 text-xs sm:text-sm text-slate-700 leading-relaxed mb-4">
+              <div class="font-extrabold text-slate-900 mb-1">💡 환경 해설</div>
+              ${quiz.explanation}
+            </div>
+            <button id="boardQuizNextBtn" type="button" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-amber-100 font-black text-xs sm:text-sm transition">
+              계속 진행하기
+            </button>
+          `);
+          document.getElementById('boardQuizNextBtn').onclick = () => {
+            closeModal();
+            onComplete(isCorrect);
+          };
+        };
+      });
+    }
+
+    function runPurifyChallengeQuiz(player, tile, isUpgrade, baseCost, onResult) {
+      const quiz = drawUniqueQuiz();
+      const discountedCost = Math.max(50, Math.round(baseCost * 0.7));
+      const bonusEp = 120;
+
+      openModal(`
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-black text-emerald-900 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+            🌿 정화 도전 퀴즈 · ${quiz.category}
+          </span>
+          <span class="text-[11px] font-bold text-amber-900">정답 시 ${discountedCost} EP 할인</span>
+        </div>
+        <h3 class="text-sm font-black text-slate-800 mt-1.5 mb-1">${tile.icon} ${tile.name}</h3>
+        <p class="text-base font-black text-slate-900 mb-4 leading-snug">${quiz.question}</p>
+        <div class="space-y-2">
+          ${quiz.options.map((opt, i) => `
+            <button id="purifyQuizOpt${i}" type="button" class="w-full text-left p-3 rounded-2xl bg-white/95 border border-amber-600/30 hover:border-emerald-600 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-800 transition">
+              ${i + 1}. ${opt}
+            </button>
+          `).join('')}
+        </div>
+      `);
+
+      quiz.options.forEach((_, idx) => {
+        document.getElementById(`purifyQuizOpt${idx}`).onclick = () => {
+          const isCorrect = idx === quiz.answerIndex;
+          if (isCorrect) {
+            player.ep += bonusEp;
+            playTone('success');
+            appendLog(`✨ ${player.name}님이 정화 퀴즈 정답! (+${bonusEp} EP 보너스 & 비용 할인)`);
+          } else {
+            playTone('tap');
+            appendLog(`📘 ${player.name}님이 정화 퀴즈 오답 (정가 ${baseCost} EP 적용)`);
+          }
+
+          const finalCost = isCorrect ? discountedCost : baseCost;
+          openModal(`
+            <div class="text-center mb-3">
+              <div class="text-3xl mb-1">${isCorrect ? '🌿' : '📘'}</div>
+              <h3 class="text-lg font-black ${isCorrect ? 'text-emerald-800' : 'text-amber-900'}">
+                ${isCorrect ? `퀴즈 정답! +${bonusEp} EP 보너스` : '퀴즈 오답 — 일반 비용 적용'}
+              </h3>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-3.5 border border-amber-600/25 text-xs sm:text-sm text-slate-700 leading-relaxed mb-3">
+              <div class="font-extrabold text-slate-900 mb-1">💡 환경 해설</div>
+              ${quiz.explanation}
+            </div>
+            <p class="text-xs font-extrabold text-slate-800 mb-4 text-center">
+              ${isUpgrade ? '업그레이드' : '1단계 정화'} 비용: <span class="text-emerald-800">${finalCost} EP</span> (보유: ${player.ep.toLocaleString()} EP)
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="purifyConfirmBtn" type="button" ${player.ep < finalCost ? 'disabled' : ''} class="py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-500 text-amber-100 font-black text-xs sm:text-sm transition">
+                ${isUpgrade ? '건설 진행' : '정화 진행'}
+              </button>
+              <button id="purifyCancelBtn" type="button" class="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition">
+                그만두기
+              </button>
+            </div>
+          `);
+
+          document.getElementById('purifyConfirmBtn').onclick = () => {
+            closeModal();
+            onResult(true, finalCost, isCorrect);
+          };
+          document.getElementById('purifyCancelBtn').onclick = () => {
+            closeModal();
+            onResult(false, finalCost, isCorrect);
+          };
+        };
+      });
+    }
+
+    /* ========================================================================
+       8. 주사위 굴리기 및 한 칸씩 이동
+       ======================================================================== */
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function movePlayerSteps(player, steps) {
+      for (let s = 1; s <= steps; s++) {
+        const prevPos = player.pos;
+        const nextPos = (prevPos + 1) % tilesState.length;
+
+        if (nextPos === 0) {
+          player.ep += 300;
+          appendLog(`🏰 ${player.name}님이 출발점(호그와트 대연회장)을 지나 +300 EP를 획득했습니다!`);
+        }
+
+        player.pos = nextPos;
+        playTone('tap');
+        renderBoard();
+
+        const tileDom = document.getElementById(`board-tile-${nextPos}`);
+        if (tileDom) tileDom.classList.add('active-step');
+      if (tile.type === 'card') {
+        const card = ORDER_CARDS[Math.floor(Math.random() * ORDER_CARDS.length)];
+        if (card.kind === 'quiz') {
+          const qItem = drawNextQuiz();
+          showQuizModal({
+            player,
+            title: card.title,
+            qItem,
+            rewardEp: card.reward,
+            penaltyEp: card.penalty,
+            onDone: finishTurnStep
+          });
+        } else {
+          player.ep = Math.max(0, player.ep + card.deltaEp);
+          appendLog(`${card.title} (${player.name}): ${card.text}`);
+          showSimpleModal(card.title, card.text, finishTurnStep);
+        }
+        return;
+      }
+
+      if (tile.type === 'eco') {
+        // 미정화 구역 -> 정화 도전 퀴즈(30% 할인 + 120 EP 보너스) 또는 바로 정화
+        if (!tile.ownerId) {
+          const discountedCost = Math.max(60, Math.round(tile.cost * 0.7));
+          if (player.ep >= discountedCost) {
+            const qItem = drawNextQuiz();
+            openModal(`
+              <div class="text-xs font-extrabold text-purple-700 mb-1">⚡ 정화 도전 퀴즈</div>
+              <h3 class="text-lg font-black text-slate-900 mb-1.5">${tile.icon} ${tile.name} 정화 (1단계)</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                환경 퀴즈를 맞히면 정화 비용이 <strong>${discountedCost} EP(30% 할인)</strong>로 줄고 <strong>+120 EP</strong> 보너스를 받습니다!
+              </p>
+              <div class="space-y-2">
+                <button id="quizPurifyBtn" type="button" class="w-full py-3 rounded-2xl bg-purple-700 hover:bg-purple-800 text-amber-100 font-black text-xs sm:text-sm transition">
+                  ⚡ 정화 도전 퀴즈 풀기 (${discountedCost} EP)
+                </button>
+                ${
+                  player.ep >= tile.cost
+                    ? `<button id="directPurifyBtn" type="button" class="w-full py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs transition">
+                         바로 정화하기 (${tile.cost} EP)
+                       </button>`
+                    : ''
+                }
+                <button id="skipPurifyBtn" type="button" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                  지나치기
+                </button>
+              </div>
+            `);
+
+            document.getElementById('quizPurifyBtn').onclick = () => {
+              closeModal();
+              showQuizModal({
+                player,
+                title: `⚡ ${tile.name} 정화 도전 퀴즈`,
+                qItem,
+                rewardEp: 120,
+                penaltyEp: 0,
+                onDone: (isCorrect) => {
+                  const actualCost = isCorrect ? discountedCost : tile.cost;
+                  if (player.ep >= actualCost) {
+                    player.ep -= actualCost;
+                    tile.ownerId = player.id;
+                    tile.level = 1;
+                    playTone('success');
+                    appendLog(`🌿 ${player.name}님이 [${tile.name}] 정화(1단계) 완료! (-${actualCost} EP)`);
+                  } else {
+                    appendLog(`${player.name}님의 EP가 부족해 [${tile.name}] 정화를 완료하지 못했습니다.`);
+                  }
+                  finishTurnStep();
+                }
+              });
+            };
+
+            const directBtn = document.getElementById('directPurifyBtn');
+            if (directBtn) {
+              directBtn.onclick = () => {
+                closeModal();
+                player.ep -= tile.cost;
+                tile.ownerId = player.id;
+                tile.level = 1;
+                playTone('success');
+                appendLog(`🌿 ${player.name}님이 [${tile.name}] 정화(1단계) 완료! (-${tile.cost} EP)`);
+                finishTurnStep();
+              };
+            }
+
+            document.getElementById('skipPurifyBtn').onclick = () => {
+              closeModal();
+              appendLog(`${player.name}님이 [${tile.name}] 정화를 보류했습니다.`);
+              finishTurnStep();
+            };
+          } else {
+            appendLog(`${player.name}님의 EP가 부족해 [${tile.name}]을 정화하지 못했습니다.`);
+            finishTurnStep();
+          }
+          return;
+        }
+    function drawNextQuiz() {
+      if (usedQuizIndices.size >= QUIZ_BANK.length) {
+        usedQuizIndices.clear();
+      }
+      const candidates = [];
+      for (let i = 0; i < QUIZ_BANK.length; i++) {
+        if (!usedQuizIndices.has(i)) candidates.push(i);
+      }
+      const pickedIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      usedQuizIndices.add(pickedIdx);
+      return QUIZ_BANK[pickedIdx];
+    }
+
+    function openStandaloneQuiz() {
+      openStandaloneQuizModal();
+    }
+    async function movePlayerSteps(player, steps) {
+      for (let s = 1; s <= steps; s++) {
+        const prevPos = player.pos;
+        const nextPos = (prevPos + 1) % tilesState.length;
+
+        if (nextPos === 0) {
+          player.ep += 300;
+          appendLog(`🏰 ${player.name}님이 출발점(호그와트 대연회장)을 지나 +300 EP를 획득했습니다!`);
+        }
+
+        player.pos = nextPos;
+        playTone('tap');
+        renderBoard();
+
+        const tileDom = document.getElementById(`board-tile-${nextPos}`);
+        if (tileDom) tileDom.classList.add('active-step');
+        await sleep(160);
+        if (tileDom) tileDom.classList.remove('active-step');
+      }
+    }
+
+    async function onRollDice() {
+      if (isBusy || hasRolledThisTurn) return;
+      const player = players[currentTurnIndex];
+      if (!player || player.bankrupt || player.skipTurns > 0) return;
+
+      isBusy = true;
+      refreshGameUI();
+
+      const diceBox = document.getElementById('diceBox');
+      diceBox.classList.add('dice-rolling');
+
+      for (let i = 0; i < 6; i++) {
+        diceBox.textContent = String(Math.floor(Math.random() * 6) + 1);
+        playTone('dice');
+        await sleep(75);
+      }
+
+      const rolled = Math.floor(Math.random() * 6) + 1;
+      diceBox.classList.remove('dice-rolling');
+      diceBox.textContent = String(rolled);
+      appendLog(`🎲 ${player.name}님이 주사위 ${rolled}을(를) 굴렸습니다.`);
+
+      await movePlayerSteps(player, rolled);
+      await handleLanding(player, tilesState[player.pos]);
+    }
+
+    async function handleLanding(player, tile) {
+      if (!tile) {
+        finishTurnStep();
+        return;
+      }
+
+      if (tile.type === 'start') {
+        appendLog(`🏰 ${player.name}님이 호그와트 대연회장(출발점)에 도착했습니다.`);
+        finishTurnStep();
+        return;
+      }
+
+      if (tile.type === 'quiz') {
+        runBoardQuiz(player, () => finishTurnStep());
+        return;
+      }
+
+      if (tile.type === 'jail') {
+        player.skipTurns = 1;
+        appendLog(`⛓️ ${player.name}님이 아즈카반 환경 감옥에 들어가 1턴 동안 쉽니다.`);
+        showSimpleModal(
+          `${tile.icon} ${tile.name}`,
+          tile.desc,
+          finishTurnStep
+        );
+        return;
+      }
+
+      if (tile.type === 'floo') {
+        openFlooModal(player);
+        return;
+      }
+
+      if (tile.type === 'alert') {
+        const levy = 150;
+        players.forEach(p => {
+          if (!p.bankrupt) {
+            p.ep = Math.max(0, p.ep - levy);
+          }
+        });
+        appendLog(`🌡️ 지구 온난화 경고! 모든 참가 마법사가 ${levy} EP 대응 기금을 냈습니다.`);
+        showSimpleModal(
+          `${tile.icon} ${tile.name}`,
+          `${tile.desc}<br/><span class="text-xs text-slate-600 mt-1 block">적용 대상: ${player.name}님 외 참가 마법사</span>`,
+          finishTurnStep
+        );
+        return;
+      }
+
+      if (tile.type === 'eco') {
+        if (!tile.ownerId) {
+          openEcoActionModal(player, tile, false);
+          return;
+        }
+
+        if (tile.ownerId === player.id) {
+          if (tile.level < 3) {
+            openEcoActionModal(player, tile, true);
+          } else {
+            appendLog(`🌟 ${player.name}님이 이미 3단계 마법탑을 세운 [${tile.name}] 구역에 머물렀습니다.`);
+            finishTurnStep();
+          }
+          return;
+        }
+
+        const owner = players.find(p => p.id === tile.ownerId);
+        const toll = tile.tollBase * Math.max(1, tile.level);
+        const paid = Math.min(player.ep, toll);
+        player.ep -= paid;
+        if (owner && !owner.bankrupt) {
+          owner.ep += paid;
+        }
+        if (player.ep <= 0 && toll > paid) {
+          player.bankrupt = true;
+        }
+
+        appendLog(`💫 ${player.name}님이 ${owner ? owner.name : '상대'}의 [${tile.name}] 통행료 ${paid} EP를 지불했습니다.`);
+        showSimpleModal(
+          `${tile.icon} ${tile.name} 통행료`,
+          `${owner ? owner.name : '상대'}님이 정화·건설한 구역에 머물러 통행료 ${paid} EP를 지불했습니다.`,
+          finishTurnStep
+        );
+      }
+    }
+
+    function openEcoActionModal(player, tile, isUpgrade) {
+      const baseCost = isUpgrade ? tile.upgradeCost : tile.cost;
+      const nextStageLabel = !isUpgrade
+        ? '1단계 마법 정화 (★)'
+        : (tile.level === 1 ? '2단계 친환경 숲 조성 (★★)' : '3단계 태양광·풍력 마법탑 (★★★)');
+
+      openModal(`
+        <div class="text-xs font-extrabold text-emerald-800 mb-1">${tile.icon} ${tile.name}</div>
+        <h3 class="text-lg font-black text-slate-900 mb-1.5">${nextStageLabel}</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          일반 진행 시 <strong>${baseCost} EP</strong>가 필요하며, <strong>정화 도전(환경 퀴즈 풀기)</strong>을 선택하면 정답 보너스(+120 EP)와 비용 할인을 받을 수 있습니다.
+        </p>
+        <div class="space-y-2 mb-3">
+          <button id="ecoQuizChallengeBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-600/35 font-black text-xs sm:text-sm transition">
+            🌿 정화 도전 (환경 퀴즈 풀기)
+          </button>
+          <button id="ecoDirectBtn" type="button" ${player.ep < baseCost ? 'disabled' : ''} class="w-full py-3 px-4 rounded-2xl bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-500 text-amber-100 font-black text-xs sm:text-sm transition">
+            ${isUpgrade ? `바로 건설하기 (${baseCost} EP)` : `바로 정화하기 (${baseCost} EP)`}
+          </button>
+        </div>
+        <button id="ecoSkipBtn" type="button" class="w-full py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
+          지나치기
+        </button>
+      `);
+
+      document.getElementById('ecoQuizChallengeBtn').onclick = () => {
+        closeModal();
+        runPurifyChallengeQuiz(player, tile, isUpgrade, baseCost, (proceed, finalCost) => {
+          if (proceed && player.ep >= finalCost) {
+            player.ep -= finalCost;
+            tile.ownerId = player.id;
+            tile.level = isUpgrade ? tile.level + 1 : 1;
+            playTone('success');
+            appendLog(`🌿 ${player.name}님이 [${tile.name}] ${nextStageLabel} 완료! (-${finalCost} EP)`);
+          } else {
+            appendLog(`${player.name}님이 [${tile.name}] 정화·건설을 보류했습니다.`);
+          }
+          finishTurnStep();
+        });
+      };
+
+      document.getElementById('ecoDirectBtn').onclick = () => {
+        closeModal();
+        if (player.ep >= baseCost) {
+          player.ep -= baseCost;
+          tile.ownerId = player.id;
+          tile.level = isUpgrade ? tile.level + 1 : 1;
+          playTone('success');
+          appendLog(`🌿 ${player.name}님이 [${tile.name}] ${nextStageLabel} 완료! (-${baseCost} EP)`);
+        }
+        finishTurnStep();
+      };
+
+      document.getElementById('ecoSkipBtn').onclick = () => {
+        closeModal();
+        appendLog(`${player.name}님이 [${tile.name}]을 지나쳤습니다.`);
+        finishTurnStep();
+      };
+    }
+
+    function openFlooModal(player) {
+      const choices = [
+        { idx: 1, label: '🧴 플라스틱 폐기물 숲 (#1)' },
+        { idx: 8, label: '🌲 금지된 숲 (#8)' },
+        { idx: 11, label: '🏘️ 호그스미드 친환경 마을 (#11)' },
+        { idx: 16, label: '☀️ 태양광 마법 정원 (#16)' }
+      ];
+
+      openModal(`
+        <h3 class="text-lg font-black text-slate-900 mb-1.5">🟢 플루 가루 이동</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">초록 플루 가루로 이동할 환경 구역을 선택하세요.</p>
+        <div class="space-y-2 mb-4">
+          ${choices.map(c => `
+            <button id="flooTarget${c.idx}" type="button" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-white/90 border border-amber-600/30 hover:border-emerald-600 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-800 transition">
+              ${c.label}
+            </button>
+          `).join('')}
+        </div>
+        <button id="flooStayBtn" type="button" class="w-full py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition">
+          현재 위치 유지
+        </button>
+      `);
+
+      choices.forEach(c => {
+        document.getElementById(`flooTarget${c.idx}`).onclick = async () => {
+          closeModal();
+          const forwardSteps = (c.idx - player.pos + tilesState.length) % tilesState.length;
+          appendLog(`🟢 ${player.name}님이 플루 가루로 ${tilesState[c.idx].name}으로 이동합니다.`);
+          if (forwardSteps > 0) {
+            await movePlayerSteps(player, forwardSteps);
+          }
+          await handleLanding(player, tilesState[player.pos]);
+        };
+      });
+
+      document.getElementById('flooStayBtn').onclick = () => {
+        closeModal();
+        finishTurnStep();
+      };
+    }
+
+    function finishTurnStep() {
+      isBusy = false;
+      hasRolledThisTurn = true;
+      renderBoard();
+      refreshGameUI();
+
+      // 지구 정화 게이지 100% 달성 시 최종 결과 모달 표시
+      const { pct } = getEarthStats();
+      if (pct >= ECO_GOAL_PCT) {
+        setTimeout(() => openRankingModal(true), 250);
+      }
+    }
+
+    function onPassTurn() {
+      if (isBusy) return;
+      playTone('tap');
+
+      const current = players[currentTurnIndex];
+      if (current && current.skipTurns > 0) {
+        current.skipTurns -= 1;
+      }
+
+      hasRolledThisTurn = false;
+      currentTurnIndex += 1;
+
+      if (currentTurnIndex >= players.length) {
+        currentTurnIndex = 0;
+        if (currentRound >= MAX_ROUNDS) {
+          openRankingModal(true);
+          return;
+        }
+        currentRound += 1;
+        appendLog(`--- ${currentRound} 라운드 시작 ---`);
+      }
+
+      refreshGameUI();
+    }
+
+    /* ========================================================================
+       10. 모달, 순위 및 환경 정화 결과
+       ======================================================================== */
+    function openModal(html) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const card = document.getElementById('modalCard');
+      card.innerHTML = html;
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function showSimpleModal(title, message, onConfirm) {
+      openModal(`
+        <h3 class="text-lg font-black text-slate-900 mb-2">${title}</h3>
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-5">${message}</p>
+        <button id="modalOkBtn" type="button" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-amber-100 font-black text-xs sm:text-sm transition">
+          확인
+        </button>
+      `);
+      document.getElementById('modalOkBtn').onclick = () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    function openRankingModal(isFinal = false) {
+      const { ecoTiles, cleanedCount, pct } = getEarthStats();
+
+      const ranked = players.map(p => {
+        const ownedTiles = ecoTiles.filter(t => t.ownerId === p.id);
+        const assetValue = ownedTiles.reduce((sum, t) => sum + t.cost + (t.level - 1) * t.upgradeCost, 0);
+        const totalScore = p.bankrupt ? 0 : p.ep + assetValue;
+        return {
+          ...p,
+          ownedCount: ownedTiles.length,
+          totalScore
+        };
+      }).sort((a, b) => b.totalScore - a.totalScore);
+
+      const rowsHtml = ranked.map((item, idx) => `
+        <div class="flex items-center justify-between p-2.5 rounded-2xl border ${
+          idx === 0 ? 'bg-emerald-50 border-emerald-500/50' : 'bg-white/85 border-amber-700/20'
+        }">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 text-center text-sm font-black">${idx === 0 ? '🏆' : `${idx + 1}위`}</span>
+            <div class="w-8 h-8 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${item.color}">
+              ${getAvatarHtml(item, 'text-xs')}
+            </div>
+            <div class="truncate">
+              <div class="text-xs font-black text-slate-900 truncate">${item.num}번 ${item.name}</div>
+              <div class="text-[10px] text-slate-600">정화 ${item.ownedCount}곳 · 보유 ${item.ep.toLocaleString()} EP</div>
+            </div>
+          </div>
+          <div class="text-xs font-black text-emerald-800 shrink-0 ml-2">
+            ${item.totalScore.toLocaleString()}점
+          </div>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="text-center mb-3.5">
+          <div class="text-2xl mb-1">${isFinal ? '🌍' : '📊'}</div>
+          <h3 class="text-lg font-black text-slate-900">${isFinal ? '최종 탐험 및 환경 정화 결과' : '현재 마법사 순위'}</h3>
+          <p class="text-xs text-slate-600 mt-0.5">
+            지구 정화도 <strong>${pct}%</strong> · 정화 구역 <strong>${cleanedCount} / ${ecoTiles.length}곳</strong>
+          </p>
+        </div>
+        <div class="space-y-2 max-h-60 overflow-y-auto mb-4">
+          ${rowsHtml}
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="returnToLobby()" class="flex-1 py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-amber-100 font-black text-xs sm:text-sm transition">
+            처음으로
+          </button>
+          ${
+            !isFinal
+              ? `<button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition">
+                   계속하기
+                 </button>`
+              : ''
+          }
+        </div>
+      `);
+    }
+
+    function openRulesModal() {
+      openModal(`
+        <h3 class="text-lg font-black text-slate-900 mb-3">📖 호그와트 에코 마블 규칙</h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-700 mb-5 list-disc pl-5">
+          <li><strong>1인용 / 2인용 선택:</strong> 1~5번 마법사 중 선택한 인원만큼 골라 탐험합니다.</li>
+          <li><strong>퀴즈 &amp; 정화:</strong> 마법 환경 퀴즈 칸에 멈추거나 정화 구역에서 <strong>정화 도전</strong>을 누르면 퀴즈가 출제되며, 정답 시 보너스 EP와 비용 할인을 받습니다.</li>
+          <li><strong>3단계 발전:</strong> 1단계 마법 정화 → 2단계 친환경 숲 조성 → 3단계 태양광·풍력 마법탑으로 지구 정화 게이지를 채우세요.</li>
+          <li><strong>진행 라운드:</strong> 총 <strong>15라운드</strong> 또는 지구 정화 100% 달성 시 최종 결과가 표시됩니다.</li>
+        </ul>
+        <button type="button" onclick="closeModal()" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-amber-100 font-black text-xs sm:text-sm transition">
+          알겠습니다
+        </button>
+      `);
+    }
+
+    /* ========================================================================
+       11. 초기 실행
+       ======================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedPhotos();
+      renderLobby();
+    });
+  </script>
+</body>
+</html>
